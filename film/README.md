@@ -9,4 +9,4 @@
 - Render: `cd film/tall && npx hyperframes render --output ../renders/optimal-2026-9x16.mp4 --fps 30`
 
 Music: "Documentary", AtlasAudio, Pixabay Content License (free for commercial use, no credit needed), from 72.96 s. It is registered with YouTube Content ID: if YouTube claims it, clear the claim with the licence certificate from the track page.
-The finished films are on the repo's Releases page.
+Not published anywhere since December 23, 2026: the email opens the story itself.

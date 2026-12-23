@@ -37,7 +37,7 @@ An interactive year in review for the members of Optimal, a clinic in Barrie, On
 | `tools/door.py`, `tools/door_frames.py` | Render the front door in Blender, a degree and a half at a time. |
 | `tools/runner.py`, `tools/polish.py` | The treadmill film, the scanner, the blood-draw picture and the still figure in the water. |
 | `tools/drops.cjs`, `tools/drops.py` | Photograph the places for the drops. |
-| `film/` | The trailer, made in HyperFrames. |
+| `film/` | A 21-second trailer, made in HyperFrames. Not used: the story is the thing we send. |
 | `email/` | The member e-mail. |
 
 Built with Vite and TypeScript, no framework. Type is Castoro and Public Sans, bundled. Colours and marks follow the Optimal design system.
@@ -75,4 +75,4 @@ The site is the `gh-pages` branch, which holds the contents of `dist/`. `bash to
 
 ## Review page
 
-`public/review/` (live at `/review/`) puts the story, the email and the trailer on one page for the team. Rebuild it with `python3 tools/review.py <folder with phone-<id>.jpg pictures of the pages that changed>` after the pages or the email change.
+`public/review/` (live at `/review/`) puts the story and the email on one page for the team. Rebuild it with `python3 tools/review.py <folder with phone-<id>.jpg pictures of the pages that changed>` after the pages or the email change.

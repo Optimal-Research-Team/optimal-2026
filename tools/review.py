@@ -13,7 +13,7 @@ open(O + 'index.html', 'w').write(f'''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>For review: Your year with Optimal</title>
-<meta property="og:title" content="For review: Your year with Optimal"><meta property="og:description" content="The story, the email and the trailer, before they go to our members."><meta property="og:image" content="https://optimal-research-team.github.io/optimal-2026/share.jpg">
+<meta property="og:title" content="For review: Your year with Optimal"><meta property="og:description" content="The story and the email, before they go to our members."><meta property="og:image" content="https://optimal-research-team.github.io/optimal-2026/share.jpg">
 <link rel="icon" href="../m/symbol-green-nobg.png">
 <style>
 @font-face{{font-family:Castoro;src:url(castoro.woff2) format("woff2");font-display:swap}}@font-face{{font-family:PS;src:url(sans.woff2) format("woff2");font-weight:400;font-display:swap}}@font-face{{font-family:PS;src:url(sans6.woff2) format("woff2");font-weight:600;font-display:swap}}
@@ -28,20 +28,18 @@ ol{{list-style:none;padding:0;margin-top:48px;display:grid;grid-template-columns
 li span{{display:flex;gap:10px;margin-top:14px;font-size:16px;line-height:1.35;color:#3B4A36}}li b{{font:400 24px/1 Castoro,Georgia,serif;color:#1C3118;min-width:1.05em;font-variant-numeric:lining-nums}}
 .mail{{display:grid;grid-template-columns:390px minmax(0,1fr);gap:40px;margin-top:48px;align-items:start}}iframe{{width:100%;border:0;border-radius:18px;display:block;background:#E8EDE2;box-shadow:0 0 0 1px rgba(28,49,24,.09)}}.mail iframe:first-child{{height:1130px}}.mail iframe:last-child{{height:1430px}}
 dl{{margin-top:26px;display:grid;grid-template-columns:auto 1fr;gap:8px 22px;max-width:46em}}dt{{color:#5A6854}}dd{{margin:0;font-weight:600}}
-.films{{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3.16fr);gap:28px;margin-top:48px;align-items:end}}video{{width:100%;height:auto;display:block;border-radius:18px;background:#2C4E25}}
 footer{{padding:44px 0 72px;border-top:1px solid #DDE2D3;color:#5A6854;font-size:16px}}
 @media(max-width:1000px){{ol{{grid-template-columns:repeat(4,1fr)}}.mail{{grid-template-columns:minmax(0,1fr)}}.mail iframe:last-child{{display:none}}.mail iframe:first-child{{max-width:430px}}}}
-@media(max-width:700px){{.w{{width:calc(100% - 40px)}}.top{{grid-template-columns:1fr;gap:36px;padding-top:40px}}.top p{{font-size:19px;margin:20px 0 28px}}ol{{grid-template-columns:1fr 1fr;gap:32px 16px;margin-top:36px}}.films{{grid-template-columns:1fr}}.mail iframe:first-child{{width:calc(100% + 40px);max-width:none;margin:0 -20px;border-radius:0}}}}
+@media(max-width:700px){{.w{{width:calc(100% - 40px)}}.top{{grid-template-columns:1fr;gap:36px;padding-top:40px}}.top p{{font-size:19px;margin:20px 0 28px}}ol{{grid-template-columns:1fr 1fr;gap:32px 16px;margin-top:36px}}.mail iframe:first-child{{width:calc(100% + 40px);max-width:none;margin:0 -20px;border-radius:0}}}}
 @media(prefers-reduced-motion:reduce){{*{{transition:none!important;scroll-behavior:auto!important}}}}
 </style>
 </head>
 <body>
 <header class="w"><img src="../m/logo-green.png" alt="Optimal"></header>
 <main class="w">
-  <div class="top"><div><h1>See it before our members do.</h1><p>A story of our 2026, the email that brings people to it, and a short trailer. Play it on your phone first, then on a computer.</p><a class="go" href="../?ask" target="_blank" rel="noopener">Open the story</a></div><a class="drop" href="../?ask" target="_blank" rel="noopener" aria-label="Open the story"><img src="../email/drop.gif" width="600" height="560" alt="A drop of water about to fall, with a lake and forest inside it"></a></div>
+  <div class="top"><div><h1>See it before our members do.</h1><p>A story of our 2026 and the email that brings people to it. Play it on your phone first, then on a computer.</p><a class="go" href="../?ask" target="_blank" rel="noopener">Open the story</a></div><a class="drop" href="../?ask" target="_blank" rel="noopener" aria-label="Open the story"><img src="../email/drop.gif" width="600" height="560" alt="A drop of water about to fall, with a lake and forest inside it"></a></div>
   <section><div class="hd"><h2>The story, page by page</h2><p>Tap a page to jump straight to it. When you send notes, use its number.</p></div><ol>{grid}</ol></section>
   <section><div class="hd"><h2>The email</h2><dl><dt>Subject</dt><dd>Your year with Optimal</dd><dt>Preview</dt><dd>Everything your clinic built this year, and what opens in January. Tap the drop to begin.</dd></dl></div><div class="mail"><iframe src="email.html" title="The email on a phone" loading="lazy"></iframe><iframe src="email.html" title="The email on a computer" loading="lazy"></iframe></div></section>
-  <section><div class="hd"><h2>The trailer</h2><p>Twenty-one seconds, with music. Tall for phones and social, wide for screens.</p></div><div class="films"><video src="trailer-9x16.mp4" poster="trailer-9x16.jpg" width="720" height="1280" controls playsinline preload="none"></video><video src="trailer-16x9.mp4" poster="trailer-16x9.jpg" width="1280" height="720" controls playsinline preload="none"></video></div></section>
 </main>
 <footer class="w">A draft for the Optimal team. Nothing here has gone to members yet.</footer>
 </body>
