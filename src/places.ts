@@ -39,6 +39,8 @@ const P = {
 /** what the scanner tells apart: name, where it hangs on the page, how big */
 const flat = !tall && innerWidth / innerHeight > 1.7   // most browser windows: wide and not very high
 const stub = tall && innerHeight / innerWidth < 1.85
+/** A tablet held upright. */
+const slab = tall && innerWidth >= 600
 const MADE: [string, number, number, number][] = stub ? [['Water', .625, .420, 1.10], ['Protein', .836, .390, 1.0], ['Minerals', .840, .552, .96], ['Fat', .640, .590, .90]] : tall ? [['Water', .558, .404, 1.08], ['Protein', .815, .368, 1.0], ['Minerals', .818, .506, .96], ['Fat', .650, .616, .92]] : flat ? [['Water', .610, .470, 1.2], ['Protein', .652, .200, 1.06], ['Minerals', .838, .215, 1], ['Fat', .912, .430, .94]] : [['Water', .622, .455, 1.2], ['Protein', .690, .235, 1.06], ['Minerals', .822, .215, 1], ['Fat', .910, .40, .94]]
 /** the first options on the wellness IV page, with what each is for in the same words */
 const DRIP = [['myers', 'Myers’ cocktail', 'For an all-round top-up'], ['vitamin-c', 'Vitamin C', 'For skin and collagen'], ['nad', 'NAD+', 'For energy'], ['glutathione', 'Glutathione', 'For antioxidant support']]
@@ -157,7 +159,7 @@ export const slides: Slide[] = [
   { id: 'vo2', nav: 'light', month: 'January 2027', place: { kind: K.Liquid, t0: pic('climb0'), t1: pic('climb1'), p: [0, 0, 0, 0] }, hint: 'Drag up to fill them', html: say('How much oxygen can you use?', 'VO<sub>2</sub> max testing starts in January.'),
     live(c) { const s = { t: 0, mine: false }; let v = 0, to = 0, sl = 0; return { enter() { s.t = 0; s.mine = false; v = to = 0 }, tick(_, dt) { const t = auto(s, dt); if (!s.mine) to = ease((t - .7) / 3.4); const o = v; v = toward(v, to, dt, 5); sl = toward(sl, cl(Math.abs(v - o) / Math.max(dt, .001) * 1.6), dt, 3); c.place.p![0] = v; c.place.p![1] = sl }, drag(dx, dy) { s.mine = true; to = cl(to + (-dy + dx * .4) / (c.H * .5)) } } } },
 
-  { id: 'run', nav: 'light', month: 'January 2027', place: { kind: K.Still, t0: pic('run', true), cy: 1 }, hint: 'Drag for speed', html: say('How do you run?', 'The AI treadmill reads every stride. Starting in January.'),
+  { id: 'run', nav: 'light', month: 'January 2027', place: { kind: K.Still, t0: pic('run', true), cy: squat ? .68 : 1 }, hint: 'Drag for speed', html: say('How do you run?', 'The AI treadmill reads every stride. Starting in January.'),
     live(c) { let v = 1, to = 1, h = false; return { enter() { v = to = 1; h = false }, tick(_, dt) { if (!h) to = toward(to, 1, dt, .35); v = toward(v, to, dt, 5); const q = c.stage?.video(c.place); if (q && Math.abs(q.playbackRate - v) > .02) q.playbackRate = v }, down() { h = true }, drag(dx) { to = cl(to + dx / (c.W * .45), .4, 1.7) }, up() { h = false } } } },
 
   { id: 'iv', month: 'January 2027', dark: true, place: { kind: K.Pool, t0: pic('float'), t1: pic('float-mask'), p: [0, 1, 0, 0], ...(stub ? { zoom: 1.04, cy: 0 } : {}) }, hint: 'Touch the water', html: say('Wellness IVs.', 'Lie back. We start in January.') + `<div class="ivwrap" data-w><button type="button" class="ivcard" aria-label="Show the next option"><img alt="An arm resting on a chair, with an IV line taped in place" src="${art('arm')}"><span class="ivt">${DRIP.map(([, n, w]) => `<span><strong>${n}</strong>${w}</span>`).join('')}</span></button>${DRIP.map(([f]) => `<img class="leaf" alt="" src="${art(`iv-${f}`)}">`).join('')}</div>`,
@@ -167,8 +169,8 @@ export const slides: Slide[] = [
 
   dash,
 
-  { id: 'labs', month: 'Later in 2027', lens: true, place: { kind: K.Still, t0: pic('tubes'), zoom: 1.06 }, hint: tall ? 'Hold to look closer' : '', html: say('And later, lab panels.', 'More answers from one visit.'),
-    live(c) { let x = .5, to = .5, t = 0; return { tick(_, dt) { t += dt; x = toward(x, to + Math.sin(t * .5) * .25, dt, 3); c.place.cx = x; c.place.zoom = 1.06 + Math.sin(t * .35) * .02 }, drag(dx) { if (!tall) to = cl(to - dx / c.W, 0, 1) } } } },
+  { id: 'labs', month: 'Later in 2027', lens: true, place: { kind: K.Still, t0: pic('tubes'), zoom: 1.06, cy: squat ? .4 : slab ? .9 : .5 }, hint: tall ? 'Hold to look closer' : '', html: say('And later, lab panels.', 'More answers from one visit.'),
+    live(c) { let x = .5, to = .5, t = 0; return { tick(_, dt) { t += dt; x = toward(x, to + Math.sin(t * .5) * .25, dt, 3); c.place.cx = x; c.place.zoom = (squat ? 1.02 : 1.06) + Math.sin(t * .35) * .02 }, drag(dx) { if (!tall) to = cl(to - dx / c.W, 0, 1) } } } },
 
   ...(asking ? [wish] : []),
 

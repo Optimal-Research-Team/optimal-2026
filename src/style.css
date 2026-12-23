@@ -108,8 +108,10 @@ a:focus-visible,button:focus-visible{outline:3px solid currentColor;outline-offs
 #inside{position:fixed;inset:0;z-index:20;background:#EFE9DE;color:var(--ink);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 0;transition:clip-path .95s cubic-bezier(.3,0,.12,1);will-change:clip-path}#inside.going{transition:clip-path .6s cubic-bezier(.4,0,.2,1);pointer-events:none}
 #inside iframe{flex:1;width:100%;border:0;display:block;opacity:0;transition:opacity .5s;background:#EFE9DE}#inside.ready iframe{opacity:1}
 #inside .out{align-self:flex-start;display:flex;align-items:center;gap:10px;height:54px;padding:0 var(--pad);border:0;background:none;color:inherit;font:600 17px/1 "Public Sans",sans-serif;cursor:pointer;touch-action:manipulation}#inside .out svg{width:26px;height:26px;transition:transform .2s ease-out}@media (hover:hover){#inside .out:hover svg{transform:translateX(-4px)}}
-#inside .out:focus-visible{outline-offset:-6px}#inside .wait{position:absolute;inset:50% 0 auto;text-align:center;font:400 30px/1.1 Castoro,Georgia,serif;letter-spacing:-.02em;transition:opacity .3s}#inside.ready .wait{opacity:0}
-@media (prefers-reduced-motion:reduce){#inside,#inside.going{transition:none}}
+#inside .out:focus-visible{outline-offset:-6px}#inside .wait{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:18px;pointer-events:none;transition:opacity .4s}#inside.ready .wait{opacity:0}
+/* the line grows by transform alone, so it keeps moving while the model holds the page up */
+#inside .wait p{margin:0;font:400 34px/1.1 Castoro,Georgia,serif;letter-spacing:-.02em}#inside .wait small{font:400 17px/1.4 "Public Sans",sans-serif}#inside .wait i{width:176px;height:2px;background:rgba(27,51,23,.16);overflow:hidden}#inside .wait i::after{content:"";display:block;height:100%;background:currentColor;transform-origin:0 0;will-change:transform;animation:doors 16s cubic-bezier(.12,.6,.3,1) both}@keyframes doors{from{transform:scaleX(.02)}to{transform:scaleX(.97)}}
+@media (prefers-reduced-motion:reduce){#inside,#inside.going{transition:none}#inside .wait i{display:none}}
 .nb{white-space:nowrap}
 /* wide and short, wide and very wide */
 @media (min-aspect-ratio:82/100){
@@ -282,7 +284,7 @@ q i{position:absolute;left:15px;top:50%;width:6px;height:6px;margin-top:-3px;bor
   .s-year .foot{bottom:calc(var(--bot) + 44px)}
   .s-inbody .say{top:42dvh;max-width:36vw}.s-guides .say{max-width:34vw}.s-cycle .say{max-width:38vw}.s-trt .say p:not(.more){display:none}
   .s-door .two p{font-size:22px}
-  .s-core .say,.s-core p{max-width:46vw}
+  .s-core .say,.s-core p{max-width:60vw}
   .s-blood .say{bottom:calc(var(--bot) + 50px);max-width:34vw}
   .s-mini .say{max-width:40vw}.enter{height:46px;font-size:16px;padding:0 22px 1px;border-radius:23px;margin-top:14px}
   .s-trt .say{max-width:31vw}.s-run .say{max-width:29vw}.s-iron p{font-weight:400}
@@ -336,3 +338,9 @@ q i{position:absolute;left:15px;top:50%;width:6px;height:6px;margin-top:-3px;bor
 /* a cursor is answered: the arrows lean the way they go, and a link's line draws closer */
 .link{transition:text-underline-offset .2s ease-out,text-decoration-thickness .2s ease-out}.link:active{opacity:.7}
 @media (hover:hover) and (pointer:fine){#fwd:hover svg{transform:translateX(5px)}#back:hover svg{transform:translateX(-5px)}#fwd:active svg{transform:translateX(8px)}#back:active svg{transform:translateX(-8px)}#sound:hover svg{transform:scale(1.1)}.link:hover{text-underline-offset:3px;text-decoration-thickness:2.5px}}
+
+/* a wide, short window: the link stays in the sky above the trees, and the hills stay dark enough behind the words */
+@media (min-aspect-ratio:175/100) and (min-height:500px){
+  .s-trt .say{top:calc(var(--top) + clamp(57px,8.3vh,82px))}.s-trt h2{font-size:min(4.9vw,8.6vh)}.s-trt p{margin-top:10px;line-height:1.36}.s-trt p.more{margin-top:2px}.s-trt .link{padding:7px 0}
+  .s-iron::before{height:62%;background:linear-gradient(rgba(16,27,14,.82),rgba(16,27,14,.74) 58%,rgba(16,27,14,0))}
+}
