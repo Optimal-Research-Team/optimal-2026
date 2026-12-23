@@ -1,5 +1,5 @@
 import { K } from './stage'
-import { tall, calm, pic, cl, io, toward, $, say, type Slide } from './kit'
+import { tall, low, calm, pic, cl, io, toward, $, say, type Slide } from './kit'
 import { flock } from './flock'
 import { Tree, tally, states, STATE, ASPECT } from './tree'
 /** The new longevity dashboard's own opening screen, with its sample results: 39 pins on a tree, over three years. */
@@ -14,7 +14,7 @@ export const dash: Slide = {
     const sky = $(c.el, '.geese') as unknown as HTMLCanvasElement, geese = flock(sky)
     let t = 0, wait = 0, to = 0, mine = false, at = -1, drag = false
     const lay = () => {   // the tree takes the room between the words and the years
-      const a = $(c.el, '.say').getBoundingClientRect(), b = $(c.el, '.yrs'), top = tall ? $(c.el, '.say').offsetTop + $(c.el, '.say').offsetHeight + 4 : c.H * .13, end = b.offsetTop - (tall ? 8 : 26), room = end - top, w = tall ? Math.min(c.W * .97, room / ASPECT) : Math.min(c.W - a.right - 150, room / ASPECT * 1.02, 1120)
+      const a = $(c.el, '.say').getBoundingClientRect(), b = $(c.el, '.yrs'), top = tall ? $(c.el, '.say').offsetTop + $(c.el, '.say').offsetHeight + 4 : c.H * (low ? .10 : .13), end = b.offsetTop - (tall ? 8 : low ? 10 : 26), room = end - top, w = tall ? Math.min(c.W * .97, room / ASPECT) : Math.min(c.W - a.right - (low ? 40 : 150), room / ASPECT * 1.02, 1120)
       const x = tall ? (c.W - w) / 2 : c.W * .665 - w / 2, y = top + (room - w * ASPECT) * (tall ? .5 : .42); tree.lay(c.W, c.H, x, y, w); if (tall) { const h = c.W * .92 * 156 / 880, gap = y - top + 10; sky.style.top = `${top + Math.max(0, gap - h) * .5}px`; sky.style.display = gap < h * .7 ? 'none' : '' } }
     const show = (y: number) => { if (y === at) return; at = y; yr.forEach((e, i) => e.setAttribute('aria-pressed', String(i === y))); bar.forEach((e, k) => { e.style.flexGrow = String(N[y][k]); num[k].textContent = String(N[y][k]) }); big.textContent = String(N[y][0]); up.textContent = y ? `Up from ${N[0][0]} in 2024` : 'The first assessment' }
     yr.forEach((e, i) => e.onclick = () => { mine = true; to = i; c.plink(); c.hush() })

@@ -29,7 +29,6 @@ P = {
  'float':    (SITE+'wellness-iv/'+S+'wellness-iv/lake-float-2720.webp', SITE+'wellness-iv/'+S+'wellness-iv/lake-float-tall-960.webp', .5),
  'tubes':    (TV+'tubes.webp', TV+'tubes.webp', .755),
  'stones':   (TV+'stones.webp', TV+'stones.webp', .30),
- 'leaf':     (SITE+'wellness-iv/'+S+'b12-shots/foot-leaf-2720.webp', SITE+'wellness-iv/'+S+'b12-shots/foot-leaf-tall-960.webp', .5),
 }
 def crop(im, r, cx=.5):
     w, h = im.size

@@ -22,7 +22,7 @@ An interactive year in review for the members of Optimal, a clinic in Barrie, On
 | `src/kit.ts`, `src/dots.ts`, `src/flock.ts`, `src/sound.ts` | Helpers, the 700 dots, the geese, the music and drips. |
 | `src/laptop.ts` | The laptop that opens. Its screen is live text, laid on the rendered picture corner by corner. |
 | `src/dash.ts`, `src/tree.ts` | The longevity dashboard's opening screen: 39 sample results as pins on a tree, over three years. |
-| `src/mens.ts`, `src/tube.ts` | The men's health dashboard's opening screen: 54 sample results, and the glass tube. |
+| `src/mens.ts`, `src/tube.ts` | What the testosterone program gets in 2027, right after its own page: the men's health dashboard's opening screen with 54 sample results, the glass tube, and the running track behind fluted glass. |
 | `src/style.css` | Phone first, with a wide layout above an aspect ratio of 82:100. |
 | `public/m/` | Pictures, short films and film frames, each in a tall and a wide cut. |
 | `tools/` | The scripts that cut those pictures from the clinic's own artwork. |

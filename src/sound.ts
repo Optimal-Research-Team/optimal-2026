@@ -13,4 +13,4 @@ export function plink(k = 1) {
   o.type = 'sine'; o.frequency.setValueAtTime(f * 1.9, t); o.frequency.exponentialRampToValueAtTime(f, t + .05); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.34, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + 1.9)
   o2.type = 'triangle'; o2.frequency.value = f * 2.01; g2.gain.setValueAtTime(.06, t); g2.gain.exponentialRampToValueAtTime(.0006, t + .8); o.connect(g).connect(bus); o2.connect(g2).connect(bus); o.start(t); o2.start(t); o.stop(t + 2); o2.stop(t + 1)
 }
-document.addEventListener('visibilitychange', () => { if (!el || !on) return; if (document.hidden) el.pause(); else el.play().catch(() => {}) })
+document.addEventListener('visibilitychange', () => { if (!el || !on) return; if (document.hidden) el.pause(); else { ac?.resume(); el.play().catch(() => {}) } })

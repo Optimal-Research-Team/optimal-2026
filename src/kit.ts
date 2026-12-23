@@ -1,5 +1,7 @@
 import type { Stage, Place, Pic } from './stage'
 export const tall = innerWidth / innerHeight < .82
+/** a phone held sideways: wide, but hardly any height */
+export const low = !tall && innerHeight < 500
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 const base = import.meta.env.BASE_URL
 export const m = (p: string) => `${base}m/${p}`
