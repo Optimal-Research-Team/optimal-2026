@@ -8,17 +8,20 @@ export const inside = { on: false, full: false, change(_on: boolean) { /* main.t
 export function stepIn(x: number, y: number) {
   if (el) return; was = document.activeElement; at = `${x}px ${y}px`; const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
   el = document.createElement('div'); el.id = 'inside'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'The clinic in 3-D')
-  el.innerHTML = `<button type="button" class="out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6.5-6.5L4 12l6.5 6.5"/></svg>Back to your year</button><p class="wait">Opening the doors</p><iframe title="The Optimal clinic in 3-D. A simulated day, not live clinic data." allow="fullscreen"></iframe>`
-  const f = el.querySelector('iframe')!; f.onload = () => el?.classList.add('ready')
+  el.innerHTML = `<button type="button" class="out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6.5-6.5L4 12l6.5 6.5"/></svg>Back to your year</button><p class="wait">Opening the doors</p>`
+  // the address goes on before the frame joins the page: set afterwards, Safari counts it as a step of its own and the back button lands on an empty frame
+  const f = document.createElement('iframe'); f.title = 'The Optimal clinic in 3-D. A simulated day, not live clinic data.'; f.allow = 'fullscreen'; f.src = URL_; f.onload = () => el?.classList.add('ready')
   el.style.clipPath = `circle(0px at ${at})`; document.body.append(el); void el.offsetWidth; el.style.clipPath = `circle(${Math.ceil(R) + 4}px at ${at})`
-  inside.on = true; inside.change(true); setTimeout(() => { if (!el) return; f.src = URL_; el.querySelector<HTMLElement>('.out')!.focus({ preventScroll: true }) }, calm ? 0 : 120); setTimeout(() => { if (el) inside.full = true }, 1000)
-  el.querySelector<HTMLElement>('.out')!.onclick = () => history.back()
+  inside.on = true; inside.change(true); setTimeout(() => { if (!el) return; el.append(f); el.querySelector<HTMLElement>('.out')!.focus({ preventScroll: true }) }, calm ? 0 : 120); setTimeout(() => { if (el) inside.full = true }, 1000)
+  el.querySelector<HTMLElement>('.out')!.onclick = leave
   history.pushState({ inside: 1 }, '')
 }
+/** close at once, then take our own step out of the history */
+function leave() { stepOut(); history.back() }
 /** the phone's own back button, Escape and the button on the page all come through here */
 function stepOut() {
   if (!el) return; const e = el; el = null; inside.on = inside.full = false; e.style.clipPath = `circle(0px at ${at})`; e.classList.add('going'); inside.change(false); (was as HTMLElement | null)?.focus?.({ preventScroll: true })
-  setTimeout(() => { e.querySelector('iframe')!.src = 'about:blank'; e.remove() }, calm ? 0 : 620)
+  setTimeout(() => { e.remove() }, calm ? 0 : 620)
 }
 addEventListener('popstate', stepOut)
-addEventListener('keydown', e => { if (el) { if (e.key === 'Escape') history.back(); e.stopImmediatePropagation() } }, true)
+addEventListener('keydown', e => { if (el) { if (e.key === 'Escape') leave(); e.stopImmediatePropagation() } }, true)
