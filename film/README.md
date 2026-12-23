@@ -4,6 +4,7 @@
 
 - `src/film.ts`: the cut. Places open on the beat of the music.
 - `build.py <folder with the clips>`: puts together `tall/` and `wide/`, two HyperFrames projects (not in git).
+  With `CLINIC=<folder of frames from tools/mini.cjs>` it also puts in the day in the clinic; without it, the frames already there are kept.
 - `plink.py`: the water note under the first drop.
 - Render: `cd film/tall && npx hyperframes render --output ../renders/optimal-2026-9x16.mp4 --fps 30`
 

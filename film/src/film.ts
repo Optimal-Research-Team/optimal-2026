@@ -24,7 +24,7 @@ export async function film(cv: HTMLCanvasElement, W: number, H: number, word: HT
   const drop: Place = { kind: 6, t0: seq('drop', 92) }, year: Place = { kind: 1, t0: { url: A(`m/drop-${k}-water.jpg`) }, t1: { draw: water }, p: [0, 0, 0, 0], zoom: 1.02 }
   const door: Place = { kind: 0, t0: pic('lounge') }, hills: Place = { kind: 3, t0: pic('hillspale'), t1: pic('hills'), p: [0, 0, 0, 0], cy: 1 }
   const scan: Place = { kind: 2, t0: pic('scan'), t1: pic('scan-mask'), p: [0, 0, 0, 0], cx: tall ? .46 : 1, cy: 1 }, runner: Place = { kind: 6, t0: seq('run', 40), cy: 1 }, dusk: Place = { kind: 6, t0: seq('dusk', 54) }, rise: Place = { kind: 6, t0: seq('rise', 72) }, float: Place = { kind: 1, t0: pic('float'), t1: pic('float-mask'), p: [0, 1, 0, 0] }
-  const mini: Place = { kind: 6, t0: seq('mini', 44), contain: true, zoom: tall ? 1.12 : 1.0, at: [.5, .5] }
+  const mini: Place = { kind: 6, t0: seq('mini', 44), contain: true, zoom: tall ? 1.0 : .98, at: [.5, .5] }
   const climb: Place = { kind: 4, t0: pic('climb0'), t1: pic('climb1'), p: [0, 0, 0, 0] }, rings: Place = { kind: 6, t0: { ...seq('m/rings', 41, 'webp'), smooth: true }, frame: 1, contain: true, zoom: tall ? 1.02 : .92, at: [.5, .5] }
   const pile: Place = { kind: 8, t0: pic('plaster'), t1: { url: A('m/drops.webp') }, p: [0, 0, 0, 0] }
   const b = (bar: number, pulse = 0) => HIT + bar * BAR + pulse * P
