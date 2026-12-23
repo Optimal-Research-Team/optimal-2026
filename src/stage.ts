@@ -55,11 +55,11 @@ vec3 place(int k, sampler2D t0, sampler2D t1, sampler2D t2, vec4 f, vec4 p, vec3
     vec3 col = texture(t0,t).rgb; float sh = 0., glow = 0.;
     for(int i=0;i<20;i++){ vec4 b = uB[i]; if(b.z<=0.) continue; vec2 e = (q-b.xy)/b.z-vec2(.13,.24); float s = length(e);
       if(s<1.5){ sh = max(sh, smoothstep(1.28,.62,s)); glow = max(glow, smoothstep(.75,.0,length(e-vec2(.30,.52)))); } }
-    col *= 1.-sh*.36; col += glow*sh*vec3(.16,.17,.12);
-    for(int i=0;i<20;i++){ vec4 b = uB[i]; if(b.z<=0.) continue; vec2 n = (q-b.xy)/b.z; float an = atan(n.y,n.x), l = length(n)*(1.+.012*sin(an*3.+uT*1.7+b.w*2.)+.007*sin(an*5.-uT*2.3+b.w)); if(l>=1.02) continue;
+    col *= 1.-sh*.36*(1.-p.y); col += glow*sh*vec3(.16,.17,.12)*(1.-p.y); col = mix(col, vec3(1.,.988,.968), p.z);
+    for(int i=0;i<20;i++){ vec4 b = uB[i]; if(b.z<=0.) continue; vec2 n = (q-b.xy)/b.z; float an = atan(n.y,n.x), l = length(n)*(1.+(.012*sin(an*3.+uT*1.7+b.w*2.)+.007*sin(an*5.-uT*2.3+b.w))*(1.-p.y)); if(l>=1.02) continue;
       vec2 cq = clamp(.5+n*mix(.385,.50,l*l*l),.008,.992); vec3 c1 = texture(t1,(vec2(mod(b.w,5.),floor(b.w/5.+.001))+cq)/vec2(5.,4.)).rgb;
       c1 = mix(c1, vec3(.173,.306,.145), p.x); float e = max(.0016/b.z,.004);
-      col = mix(col, bead(c1,n,min(l,1.)), 1.-smoothstep(1.-e*2.,1.,l)); }
+      col = mix(col, mix(bead(c1,n,min(l,1.)), c1, p.y), 1.-smoothstep(1.-e*2.,1.,l)); }
     return col; }
   if(k==1){                                        // looking straight down into water
     vec3 r = rings(q, 1.);

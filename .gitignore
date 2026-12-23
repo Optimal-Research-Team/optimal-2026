@@ -7,3 +7,6 @@ film/renders
 film/node_modules
 film/.hyperframes
 film/snapshots
+film/tall
+film/wide
+film/*.mp4
