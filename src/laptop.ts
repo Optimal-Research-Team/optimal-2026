@@ -1,6 +1,7 @@
 import lid from './lid.json'
 import type { Place } from './stage'
-import { tall, calm, m, cl, toward, $, say, type Slide } from './kit'
+import { tall, calm, art, cl, toward, $, say, type Slide } from './kit'
+import { Strip } from './pictures'
 /** A laptop opens, and the conversation on it is live: the screen's words are laid on the picture corner by corner, so they stay sharp. */
 const N = lid.n, SIDE = tall ? 't' : 'w', [SW, SH] = tall ? [300, 200] : [640, 427]
 const TALK: [boolean, string][] = [[true, 'Can I move my visit to Friday?'], [false, 'Yes, 9:30 is open. Want it?'], [true, 'Perfect, thank you.'], [false, 'You’re booked. See you Friday.']]
@@ -14,18 +15,16 @@ function onto(w: number, h: number, q: number[][]) {
 export const messages = (place: Place): Slide => ({
   id: 'messages', month: 'January', place, hint: 'Drag to open and close it',
   html: say('You got a direct line.', 'Secure messages, straight to your care team.') + `<div class="lap"><canvas></canvas><div class="scr" style="width:${SW}px;height:${SH}px">`
-    + `<div class="rail"><img alt="" src="${m('logo-light.png')}">${tall ? '<small>Sample conversation</small>' : `<b>Book a visit</b>${RAIL.map(([n, d]) => `<span${n === 'Messages' ? ' class="on"' : ''}>${icon(d)}${n}</span>`).join('')}`}</div>`
+    + `<div class="rail"><img alt="" src="${art('logo-light')}">${tall ? '<small>Sample conversation</small>' : `<b>Book a visit</b>${RAIL.map(([n, d]) => `<span${n === 'Messages' ? ' class="on"' : ''}>${icon(d)}${n}</span>`).join('')}`}</div>`
     + `<div class="chat">${tall ? '' : '<div class="who"><strong>Your care team</strong><small>Sample conversation</small></div>'}<div class="talk">${TALK.map(([me, w]) => `<q class="${me ? 'me' : ''}"><span>${w}</span>${me ? '' : '<i></i><i></i><i></i>'}</q>`).join('')}</div>${tall ? '' : '<div class="box">Message your care team</div>'}</div><div class="sheen"></div></div></div>`,
   live(c) {
-    const box = $(c.el, '.lap'), cv = $(c.el, '.lap canvas') as unknown as HTMLCanvasElement, scr = $(c.el, '.scr'), q = [...c.el.querySelectorAll('q')], im = Array.from({ length: N }, (_, i) => { const e = new Image(); e.decoding = 'async'; return Object.assign(e, { n: i }) }), ok = (i: number) => im[i].complete && im[i].naturalWidth > 0
-    ;[...im].sort((a, b) => rank(a.n) - rank(b.n)).forEach(e => { e.src = m(`laptop/${SIDE}${e.n}.webp`) })   // shut, open, then the ones between
+    const box = $(c.el, '.lap'), cv = $(c.el, '.lap canvas') as unknown as HTMLCanvasElement, scr = $(c.el, '.scr'), q = [...c.el.querySelectorAll('q')], all = Array.from({ length: N }, (_, i) => i), im = new Strip(all.map(i => art(`laptop/${SIDE}${i}`)), [...all].sort((a, b) => rank(a) - rank(b)), 12)   // shut, open, then the ones between
     const g = cv.getContext('2d')!; let W = 0, H = 0, k = 0, v = 0, to = 0, t = 0, said = -1, mine = false, held = false, seen = '', talk = 0
     const lay = () => {
       const s = $(c.el, '.say'), top = tall ? s.offsetTop + s.offsetHeight + (c.H < 700 ? 12 : 8) : c.H * .045, end = c.H - (tall ? 62 : 50); W = tall ? Math.min(c.W * 1.40, (end - top) / lid.r * 1.03) : Math.min(c.W * .62, (end - top) / lid.r, 1500); H = W * lid.r
       const d = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(W * d); cv.height = Math.round(H * d); box.style.cssText = `width:${W}px;height:${H}px;left:${tall ? c.W / 2 - W * .443 : c.W * .665 - W / 2}px;top:${top + (end - top - H) * (tall ? .4 : .55)}px`; seen = '' }
     const paint = () => {
-      const a = Math.round(cl(k) * (N - 1)), key = `${a} ${ok(a)}`; if (key === seen) return; seen = key
-      let j = a; while (j > 0 && !ok(j)) j--; if (!ok(j)) return; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(im[j], 0, 0, cv.width, cv.height)
+      const got = im.get(Math.round(cl(k) * (N - 1))); if (!got) return; const [e, j] = got, key = String(j); if (key === seen) return; seen = key; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(e, 0, 0, cv.width, cv.height)
       const A = lid.q[j] as [number[], number[], number[], number[], number], face = A[4], on = face > .16; scr.style.opacity = cl((face - .16) / .42).toFixed(3); scr.style.visibility = on ? 'inherit' : 'hidden'
       if (on) scr.style.transform = onto(SW, SH, (A.slice(0, 4) as number[][]).map(([x, y]) => [x * W, y * H])) }
     const quiet = () => { q.forEach(e => e.className = e.className.replace(/ ?(in|said)\b/g, '')); said = -1; talk = 0 }
@@ -34,7 +33,7 @@ export const messages = (place: Place): Slide => ({
       resize: lay,
       enter() { lay(); quiet(); t = 0; k = v = 0; to = 0; mine = held = false; if (calm) { k = to = 1; q.forEach(e => e.classList.add('in', 'said')); said = 9 } paint() },
       tick(_, dt) {
-        t += dt; if (!mine && t > .55 && ok(N - 1)) to = 1
+        t += dt; if (!mine && t > .55 && im.has(N - 1)) to = 1
         if (held) k = toward(k, to, dt, 16); else { v += ((to - k) * 26 - v * 8.4) * dt; k += v * dt; if (k > 1.0) { k = 1; v *= -.12 } if (k < 0) { k = 0; v = 0 } if (Math.abs(to - k) < .0015 && Math.abs(v) < .012) { k = to; v = 0 } } paint()
         if (k > .86 && !calm) { talk += dt; const n = Math.floor((talk - .25) / 1.15); for (let i = Math.max(0, said + 1); i <= Math.min(n, 3); i++) { q[i].classList.add('in'); said = i; if (i) c.plink() } q.forEach((e, i) => { if (i <= said && (TALK[i][0] || talk - .25 - i * 1.15 > .72)) e.classList.add('said') }) } else if (k < .2 && said >= 0) quiet()
       },

@@ -12,7 +12,7 @@ for k, d, w, h in (('t', 'tall', 1080, 1920), ('w', 'wide', 1920, 1080)):
     shutil.copy(ROOT + '/node_modules/@fontsource/castoro/files/castoro-latin-400-normal.woff2', A + '/fonts/castoro.woff2'); shutil.copy(ROOT + '/node_modules/gsap/dist/gsap.min.js', A)
     for n in ('lounge', 'hillspale', 'hills', 'climb0', 'climb1', 'plaster', 'scan', 'scan-mask', 'float', 'float-mask'): shutil.copy(f'{M}{n}-{k}.webp', A + '/m')
     for n in ('drops.webp', 'logo-green.png'): shutil.copy(M + n, A + '/m')
-    for n in ('rings',): shutil.copytree(M + n, f'{A}/m/{n}', dirs_exist_ok=True)
+    for n in ('rings',): shutil.copytree(f'{HERE}/{n}', f'{A}/m/{n}', dirs_exist_ok=True)
     os.makedirs(A + '/run', exist_ok=True); sh(FF, '-v', 'error', '-y', '-i', f'{M}run-{k}.mp4', '-frames:v', '40', '-start_number', '0', '-q:v', '2', f'{A}/run/%d.jpg')
     # the day in the clinic, six times as fast: from late afternoon until the lamps are on (CLINIC = folder of frames from tools/mini.cjs)
     if os.environ.get('CLINIC'):

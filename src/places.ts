@@ -1,5 +1,5 @@
 import { K, type Place } from './stage'
-import { tall, low as squat, calm, m, pic, cl, mix, ease, io, toward, $, sheet, rubber, say, link, type Slide, type Ctx, type Live } from './kit'
+import { tall, low as squat, calm, m, art, pic, cl, mix, ease, io, toward, $, sheet, rubber, say, link, type Slide, type Ctx, type Live } from './kit'
 import { Dots } from './dots'
 import { Beads } from './beads'
 import { stepIn } from './inside'
@@ -8,6 +8,7 @@ import { mens } from './mens'
 import { messages } from './laptop'
 import { flock } from './flock'
 import { wish, asking } from './wish'
+import { Strip } from './pictures'
 
 const site = 'https://www.beoptimal.ca'
 const serif = (px: number) => `400 ${px}px Castoro, Georgia, serif`
@@ -15,7 +16,7 @@ const serif = (px: number) => `400 ${px}px Castoro, Georgia, serif`
 /** words that lie in the water: drawn once, then bent by the ripples */
 function water(words: (g: CanvasRenderingContext2D, W: number, H: number) => void) {
   const cv = document.createElement('canvas'); const paint = () => { const d = Math.min(1.5, 1700 / Math.max(innerWidth, innerHeight)); cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d); const g = cv.getContext('2d')!; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; words(g, innerWidth, innerHeight); return g }
-  paint(); return { cv, paint }
+  return { cv, paint }
 }
 /** the last words, set just above the lines that stand under them; `low` is where those begin */
 let low = 0, high = 0
@@ -29,7 +30,7 @@ const auto = (c: { t: number; mine: boolean }, dt: number) => { if (!c.mine) c.t
 const IN: [string, string][] = [['members', '700+ members'], ['messages', 'Secure messages'], ['menopause', 'Menopause program'], ['inbody', 'InBody 580'], ['door', 'Our own front door'], ['core', 'The yearly evaluation'], ['hbot', 'Hyperbaric oxygen'], ['guides', 'Two free books'], ['cycle', 'Cycle & Hormone Care'], ['iron', 'IV iron'], ['blood', 'Blood draws at the clinic'], ['mini', 'The clinic in miniature'], ['trt', 'Testosterone therapy'], ['vo2', 'VO\u2082 max'], ['run', 'The AI treadmill'], ['iv', 'Wellness IVs'], ['dash', 'Longevity dashboard'], ['mens', 'TRT dashboard, 2027'], ['labs', 'Lab panels']]
 
 const P = {
-  drop: { kind: K.Still, t0: pic('drop', true) } as Place,
+  drop: { kind: K.Still, t0: { ...pic('drop', true), from: document.querySelector<HTMLImageElement>('#first img') ?? undefined } } as Place,
   year: { kind: K.Pool, t0: pic('lake'), t1: { draw: big.cv }, p: [0, 0, 0, 0] } as Place,
   cream: () => ({ kind: K.Colour, colour: [1, .988, .968] }) as Place,
   plaster: { kind: K.Still, t0: pic('plaster'), t1: { url: m('shade.webp') }, p: [0, 0, 0, .8] } as Place,
@@ -38,11 +39,14 @@ const P = {
 /** what the scanner tells apart: name, where it hangs on the page, how big */
 const flat = !tall && innerWidth / innerHeight > 1.7   // most browser windows: wide and not very high
 const stub = tall && innerHeight / innerWidth < 1.85
-const MADE: [string, number, number, number][] = stub ? [['Water', .640, .420, 1.10], ['Protein', .860, .395, 1.02], ['Minerals', .865, .560, .98], ['Fat', .655, .590, .90]] : tall ? [['Water', .600, .402, 1.14], ['Protein', .852, .376, 1.06], ['Minerals', .862, .530, 1.0], ['Fat', .634, .553, .94]] : flat ? [['Water', .610, .470, 1.2], ['Protein', .652, .200, 1.06], ['Minerals', .838, .215, 1], ['Fat', .912, .430, .94]] : [['Water', .622, .455, 1.2], ['Protein', .690, .235, 1.06], ['Minerals', .822, .215, 1], ['Fat', .910, .40, .94]]
+const MADE: [string, number, number, number][] = stub ? [['Water', .625, .420, 1.10], ['Protein', .836, .390, 1.0], ['Minerals', .840, .552, .96], ['Fat', .640, .590, .90]] : tall ? [['Water', .558, .404, 1.08], ['Protein', .815, .368, 1.0], ['Minerals', .818, .506, .96], ['Fat', .650, .616, .92]] : flat ? [['Water', .610, .470, 1.2], ['Protein', .652, .200, 1.06], ['Minerals', .838, .215, 1], ['Fat', .912, .430, .94]] : [['Water', .622, .455, 1.2], ['Protein', .690, .235, 1.06], ['Minerals', .822, .215, 1], ['Fat', .910, .40, .94]]
 /** the first options on the wellness IV page, with what each is for in the same words */
 const DRIP = [['myers', 'Myers’ cocktail', 'For an all-round top-up'], ['vitamin-c', 'Vitamin C', 'For skin and collagen'], ['nad', 'NAD+', 'For energy'], ['glutathione', 'Glutathione', 'For antioxidant support']]
 /** how far open the door stands in each picture, in degrees */
 const DOOR = [0, 2, 4, 6, 8, 10, 12, ...Array.from({ length: 32 }, (_, i) => 13.5 + 1.5 * i), ...Array.from({ length: 22 }, (_, i) => 62 + 2 * i)]
+
+/** the strip of sky the geese cross in January: left, top and width, as parts of the screen */
+const SKY = tall ? [-.04, .47, 1.08] : [.94 - Math.min(.42, 860 / innerWidth), .20, Math.min(.42, 860 / innerWidth)]
 
 export const slides: Slide[] = [
   { id: 'start', month: '', place: P.drop, hint: 'Tap to let it fall', html: `<div class="say cover"><h1 data-w>Your year<br>with Optimal.</h1></div>`,
@@ -59,13 +63,15 @@ export const slides: Slide[] = [
     } },
 
   { id: 'year', month: '', dark: true, place: P.year, hint: 'Drag to play. Tap to go on.', html: `<h2 class="sr">2026</h2><div class="say foot"><p data-w>Everything your clinic built, opened and learned this year.</p></div>`,
-    live(c) { let o = 0, a = 0; return { enter() { o = 0; big.paint(); c.stage?.touch(big.cv) }, tick(t, dt) { o = Math.min(1, o + dt * .9); c.place.p![0] = io(o); a -= dt; if (a < 0 && !calm) { a = 2.6; c.stage?.drop(c.W * (.25 + .5 * ((t * .618) % 1)), c.H * (.3 + .4 * ((t * .37) % 1)), .8) } }, drag(_dx, _dy, x, y) { c.stage?.drop(x, y, .55) }, down(x, y) { c.stage?.drop(x, y, 1.3) }, resize() { big.paint(); c.stage?.touch(big.cv) } } } },
+    live(c) { let o = 0, a = 0; big.paint(); return { enter() { o = 0 }, tick(t, dt) { o = Math.min(1, o + dt * .9); c.place.p![0] = io(o); a -= dt; if (a < 0 && !calm) { a = 2.6; c.stage?.drop(c.W * (.25 + .5 * ((t * .618) % 1)), c.H * (.3 + .4 * ((t * .37) % 1)), .8) } }, drag(_dx, _dy, x, y) { c.stage?.drop(x, y, .55) }, down(x, y) { c.stage?.drop(x, y, 1.3) }, resize() { big.paint(); c.stage?.touch(big.cv) } } } },
 
   { id: 'members', month: '', place: P.cream(), hint: 'Run a finger through them', html: `<canvas class="fill"></canvas><h2 class="sr">700+ members served</h2><div class="say foot"><p class="lead" data-w>members <span class="ln">served.</span></p><p data-w>One dot for each of you.</p></div>`,
     live(c) {
-      const d = new Dots($(c.el, 'canvas'), c.W, c.H), s = tall ? Math.min(c.W * .38, c.H * .42) : Math.min(c.W * .312, c.H * .66), w = c.W * .94, h = s * 1.1, pad = parseFloat(getComputedStyle($(c.el, '.foot')).left) || c.W * .056, top = tall ? c.H * .44 - h * .55 : c.H * .47 - h * .53
+      const d = new Dots($(c.el, 'canvas'), c.W, c.H), pad = parseFloat(getComputedStyle($(c.el, '.foot')).left) || c.W * .056, ink = (() => { const g = document.createElement('canvas').getContext('2d')!; g.font = serif(100); const b = g.measureText('700+'); return [b.actualBoundingBoxLeft / 100, (b.actualBoundingBoxLeft + b.actualBoundingBoxRight) / 100] })()
+      const s = tall ? Math.min((c.W - pad * 2) / ink[1], c.H * .42) : Math.min(c.W * .312, c.H * .66), w = c.W * .94, h = s * 1.1,   // on a phone the number is as wide as the words' own margins
+         top = tall ? c.H * .44 - h * .55 : c.H * .47 - h * .53
       if (!tall) { const f = $(c.el, '.foot'), l = $(c.el, '.lead'), z = Math.min(s * .15, 92); l.style.fontSize = `${z}px`; f.style.cssText = `left:${pad + s * 2.21}px;right:auto;bottom:auto;top:${top + h * .8 - z * 1.76}px` }   // "served." shares the number's own line
-      d.shape(c.W * .03, top, w, h, g => { g.font = serif(s); g.textAlign = tall ? 'center' : 'left'; g.fillText('700+', tall ? w / 2 : pad - c.W * .03 - s * .02, h * .80) })
+      d.shape(c.W * .03, top, w, h, g => { g.font = serif(s); g.textAlign = 'left'; g.fillText('700+', pad - c.W * .03 + s * (tall ? ink[0] : -.02), h * .80) })
       return { enter() { d.throwIn(c.W / 2, c.H / 2) }, tick: (_, dt) => d.tick(dt), move(x, y) { d.mx = x; d.my = y }, drag(_x, _y, x, y) { d.mx = x; d.my = y }, up() { d.mx = d.my = -999 } }
     } },
 
@@ -77,7 +83,7 @@ export const slides: Slide[] = [
       return { enter() { s.t = 0; s.mine = false; idle = 0; c.place.p![0] = 0; r.clear(); c.stage?.touch(r.cv); [px, py] = path(0) }, tick(_, dt) { const t = auto(s, dt); idle += dt; const dry = s.mine ? idle > 4 : t > 3.7; c.place.p![0] = toward(c.place.p![0], dry ? 1 : 0, dt, dry ? .9 : 5);   // the glass dries by itself; touch it and it mists over again
         if (!s.mine && t > .9 && t < 3.95) { const [x, y] = path(t); r.line(px, py, x, y, R * (tall ? 1.45 : 1.9), .34); px = x; py = y; c.stage?.touch(r.cv) } }, down(x, y) { if (c.place.p![0] > .5) r.clear(); s.mine = true; idle = 0; px = x; py = y; r.dab(x, y, R); c.stage?.touch(r.cv) }, drag(_x, _y, x, y) { idle = 0; r.line(px, py, x, y, R); px = x; py = y; c.stage?.touch(r.cv) } } } },
 
-  { id: 'inbody', nav: 'light', month: 'March', place: { kind: K.Lake, t0: pic('scan'), t1: pic('scan-mask'), p: [0, 0, 0, 0], cx: tall ? .46 : 1, cy: 1 }, hint: 'Throw them around', html: say('What are you made of?', 'The InBody 580 answers in about 30 seconds.') + `<div class="made">${MADE.map(([n]) => `<b style="background-image:url(${m(`paper-${n.toLowerCase()}.webp`)})"><span>${n}</span></b>`).join('')}</div>`,
+  { id: 'inbody', nav: 'light', month: 'March', place: { kind: K.Lake, t0: pic('scan'), t1: pic('scan-mask'), p: [0, 0, 0, 0], cx: tall ? .46 : 1, cy: 1 }, hint: 'Throw them around', html: say('What are you made of?', 'The InBody 580 answers in about 30 seconds.') + `<div class="made">${MADE.map(([n]) => `<b style="background-image:url(${art(`paper-${n.toLowerCase()}`)})"><span>${n}</span></b>`).join('')}</div>`,
     live(c) {   // four pieces of cut paper rise out of the machine's screen
       const e = [...c.el.querySelectorAll<HTMLElement>('.made b')], o = MADE.map(([, u, v, r]) => ({ u, v, r, x: 0, y: 0, vx: 0, vy: 0, k: 0 })), unit = tall ? Math.min(c.W * .255, c.H * .122) : Math.min(c.H * .17, c.W * .115); let t = 0, held = -1, hx = 0, hy = 0, sx = 0, sy = 0
       const set = () => { const p = c.stage?.at(c.place, tall ? .355 : .751, tall ? .475 : .50) ?? [c.W * (tall ? .35 : .76), c.H * .5]; sx = p[0]; sy = p[1]; e.forEach((q, i) => { const d = unit * o[i].r; q.style.width = q.style.height = d + 'px'; q.style.fontSize = d * .205 + 'px' }) }
@@ -94,14 +100,14 @@ export const slides: Slide[] = [
 
   { id: 'door', month: 'April', place: { kind: K.Still, t0: pic('lounge'), zoom: 1 }, hint: 'Pull the door open', html: `<canvas class="fill wall"></canvas>` + say('We got our own front door.', '', 'one') + say('Come on in.', '630 Huronia Road, Unit 5', 'two'),
     live(c) {   // one sheet of wall with a hole exactly where the door stands: the room can only ever show through the frame
-      const cv = $(c.el, 'canvas') as unknown as HTMLCanvasElement, im = DOOR.map((_, i) => { const e = new Image(); e.src = m(`door/${i}.webp`); return e }), ok = (i: number) => im[i]?.complete && im[i].naturalWidth > 0
+      const cv = $(c.el, 'canvas') as unknown as HTMLCanvasElement, im = new Strip(DOOR.map((_, i) => art(`door/${i}`)), undefined, 9)
       let g!: CanvasRenderingContext2D, sc = 1, X = 0, Y = 0, k = 0, to = 0, walk = 0, seen = ''; const s = { t: 0, mine: false }
       const lay = () => { g = sheet(cv, c.W, c.H); const h = Math.min(c.H * (tall ? .70 : .84), c.W * 1.5); sc = h / 1070; X = c.W * (tall ? .5 : .69); Y = tall ? c.H * .305 : c.H * .13; seen = '' }
       const paint = () => {
-        const a = k * 104; let i = 0; while (i < DOOR.length - 2 && DOOR[i + 1] <= a) i++; const u = cl((a - DOOR[i]) / (DOOR[i + 1] - DOOR[i])), w = io(walk), z = 1 + w * w * 8.5, key = `${i} ${u.toFixed(2)} ${z.toFixed(3)} ${ok(i)}`; if (key === seen) return; seen = key
+        const a = k * 104; let i = 0; while (i < DOOR.length - 2 && DOOR[i + 1] <= a) i++; const u = cl((a - DOOR[i]) / (DOOR[i + 1] - DOOR[i])), w = io(walk), z = 1 + w * w * 8.5, e = im.get(i), next = e?.[1] === i && u > .02 && im.peek(i + 1), key = `${e?.[1]} ${u.toFixed(2)} ${z.toFixed(3)} ${!!next}`; if (key === seen) return; seen = key
         g.save(); g.fillStyle = '#EAE6DB'; g.fillRect(0, 0, c.W, c.H); const px = 411, py = 470, S = sc * z, ox = mix(X, c.W / 2, w), oy = mix(Y + py * sc, c.H * .48, w); g.translate(ox - px * S, oy - py * S); g.scale(S, S)
-        g.clearRect(236, 80, 342, 777); let j = i; while (j > 0 && !ok(j)) j--; if (ok(j)) g.drawImage(im[j], 0, 0, 720, 1070); else { g.fillStyle = '#EAE6DB'; g.fillRect(230, 74, 352, 786) }
-        if (j === i && u > .02 && ok(i + 1)) { g.globalAlpha = u; g.drawImage(im[i + 1], 0, 0, 720, 1070) } g.restore() }
+        g.clearRect(236, 80, 342, 777); if (e) g.drawImage(e[0], 0, 0, 720, 1070); else { g.fillStyle = '#EAE6DB'; g.fillRect(230, 74, 352, 786) }
+        if (next) { g.globalAlpha = u; g.drawImage(next, 0, 0, 720, 1070) } g.restore() }
       lay()
       return { resize: lay, enter() { k = to = walk = 0; s.t = 0; s.mine = false; seen = ''; cv.style.visibility = ''; c.el.classList.remove('in', 'open'); paint() }, tick(_, dt) {
         const t = auto(s, dt); if (!s.mine) { to = io((t - 1.0) / 2.9); k = to } else k = toward(k, to, dt, 12)
@@ -116,17 +122,17 @@ export const slides: Slide[] = [
   { id: 'hbot', nav: 'light', month: 'September', place: { kind: K.Still, t0: pic('afloat', true) }, hint: 'Hold to breathe in', html: say('<span class="br a">Breathe in.</span><span class="br b">And out.</span>', 'Hyperbaric oxygen therapy arrived, with a partner clinic.'),
     live(c) { let z = 1, h = false, t = 0, held = false; return { enter() { t = 0; h = held = false; c.place.zoom = 1.001 }, tick(_, dt) { t += dt; const inn = held ? h : (t % 8) < 4; if (held && !h && t > 6) held = false; c.el.classList.toggle('out', !inn); z = toward(z, inn ? 1.09 : 1.0, dt, .9); c.place.zoom = z; c.place.cy = tall ? .8 : .7 }, down() { h = held = true; t = 0 }, up() { h = false; t = 0 } } } },
 
-  { id: 'guides', month: 'October', place: P.plaster, hint: 'Drag to turn the books', html: say('Two books. Both free.', 'The Longevity and Menopause Protocols, free to read.') + `<div class="books">${[['longevity', 'The Optimal<br>Longevity<br>Protocol', '/optimal-longevity-protocol', 'Read Longevity'], ['menopause', 'The Optimal<br>Menopause<br>Protocol', '/optimal-menopause-protocol', 'Read Menopause']].map(b => `<div class="bk" data-w><div class="book"><div class="f" style="background-image:url(${m(`cover-${b[0]}.webp`)})"><strong>${b[1]}</strong><img alt="" src="${m('logo-light.png')}"></div><div class="sp ${b[0]}"></div><div class="pg"></div><div class="bkc ${b[0]}"></div></div>${link(site + b[2], b[3])}</div>`).join('')}</div>`,
+  { id: 'guides', month: 'October', place: P.plaster, hint: 'Drag to turn the books', html: say('Two books. Both free.', 'The Longevity and Menopause Protocols, free to read.') + `<div class="books">${[['longevity', 'The Optimal<br>Longevity<br>Protocol', '/optimal-longevity-protocol', 'Read Longevity'], ['menopause', 'The Optimal<br>Menopause<br>Protocol', '/optimal-menopause-protocol', 'Read Menopause']].map(b => `<div class="bk" data-w><div class="book"><div class="f" style="background-image:url(${art(`cover-${b[0]}`)})"><strong>${b[1]}</strong><img alt="" src="${art('logo-light')}"></div><div class="sp ${b[0]}"></div><div class="pg"></div><div class="bkc ${b[0]}"></div></div>${link(site + b[2], b[3])}</div>`).join('')}</div>`,
     live(c) { const b = [...c.el.querySelectorAll<HTMLElement>('.book')], a = [0, 0], v = [0, 0]; let t = 0, w = -1; return { enter() { t = 0; a[0] = -200; a[1] = 220 }, tick(_, dt) { t += dt; b.forEach((e, i) => { if (w !== i) { const home = (i ? -30 : 26) + Math.sin(t * .8 + i * 2) * 7; let d = home - a[i]; while (d > 180) d -= 360; while (d < -180) d += 360; v[i] += d * dt * 5; v[i] *= Math.exp(-dt * 3.4); a[i] += v[i] * dt * 3 } e.style.transform = `rotateX(${-7}deg) rotateY(${a[i]}deg)` }) }, down(x, y) { w = tall && c.el.querySelector('.books')!.clientWidth < 1 ? 0 : x < c.W / 2 ? 0 : 1; if (!tall) { const r = b.map(e => e.getBoundingClientRect()); w = Math.abs(x - (r[0].left + r[0].width / 2)) < Math.abs(x - (r[1].left + r[1].width / 2)) ? 0 : 1 } void y }, drag(dx) { if (w >= 0) { a[w] += dx * .7; v[w] = dx * 4 } }, up() { w = -1 } } } },
 
   { id: 'cycle', month: 'October', dark: true, place: { kind: K.Still, t0: pic('dusk', true), zoom: tall ? 1 : 1.18, cx: .62, cy: 0 }, hint: 'Drag the moon', html: `<canvas class="moon"></canvas>` + say('Care for every phase.', '<span class="nb">Cycle &amp; Hormone Care</span> opened its doors.'),
-    live(c) { const cv = $(c.el, 'canvas') as unknown as HTMLCanvasElement, S = Math.min(c.W * .32, c.H * (tall ? .15 : .24), 230), g = sheet(cv, S, S); const s = { t: 0, mine: false }; let d = 0, to = 0
+    live(c) { const cv = $(c.el, 'canvas') as unknown as HTMLCanvasElement, S = Math.min(c.W * (tall ? .25 : .32), c.H * (tall ? .125 : .24), 230), g = sheet(cv, S, S); const s = { t: 0, mine: false }; let d = 0, to = 0
       const tex = document.createElement('canvas'); { const n = 220; tex.width = tex.height = n; const q = tex.getContext('2d')!; q.fillStyle = '#F4EFE4'; q.fillRect(0, 0, n, n); let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 26; i++) { q.fillStyle = `rgba(150,146,136,${.05 + rnd() * .11})`; q.beginPath(); q.ellipse(n * (.12 + rnd() * .7), n * (.1 + rnd() * .75), n * (.04 + rnd() * .15), n * (.03 + rnd() * .12), rnd() * 3, 0, 7); q.fill() } for (let i = 0; i < 60; i++) { q.fillStyle = `rgba(120,116,108,${.10 + rnd() * .12})`; q.beginPath(); q.arc(n * rnd(), n * rnd(), 1 + rnd() * 3.4, 0, 7); q.fill() } }
       const lit = document.createElement('canvas'), lg = lit.getContext('2d')!; lit.width = cv.width; lit.height = cv.height; const px = cv.width / S; lg.scale(px, px)
       const shape = (q: CanvasRenderingContext2D, ph: number) => { const R = S / 2 - 1, C = S / 2, w = Math.cos(ph * 6.2832), right = ph < .5; q.beginPath(); q.arc(C, C, R, -Math.PI / 2, Math.PI / 2, !right); q.ellipse(C, C, Math.abs(w) * R, R, 0, Math.PI / 2, -Math.PI / 2, right ? w > 0 : w < 0); q.closePath(); q.fill() }
       const draw = (ph: number) => { const R = S / 2 - 1, C = S / 2; lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, S, S); lg.fillStyle = 'rgba(255,255,255,.1)'; lg.globalCompositeOperation = 'lighter'; for (let i = 0; i < 10; i++) shape(lg, cl(ph + (i - 4.5) * .0055, .002, .998)); lg.globalCompositeOperation = 'source-in'; lg.drawImage(tex, 0, 0, S, S)
         g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.arc(C, C, R, 0, 7); g.clip(); g.fillStyle = 'rgba(150,178,196,.24)'; g.fillRect(0, 0, S, S); g.globalAlpha = .12; g.drawImage(tex, 0, 0, S, S); g.globalAlpha = 1; g.drawImage(lit, 0, 0, S, S); g.restore() }
-      return { enter() { s.t = 0; s.mine = false; d = 0; to = 0 }, tick(_, dt) { const t = auto(s, dt); if (!s.mine) to = .06 + cl((t - .5) / 6) * .44; d = toward(d, to, dt, 8); draw(((d % 1) + 1) % 1); const u = cl(d, 0, 1), x = tall ? mix(.12, .70, u) : mix(.46, .68, u), y = (tall ? .45 : .38) - Math.sin(u * 3.14) * (tall ? .057 : .13); cv.style.transform = `translate(${c.W * x - S * (tall ? .1 : .5)}px,${c.H * y - S * .5}px)` }, drag(dx) { s.mine = true; to = cl(to + dx / (c.W * .9), .02, .98) } } } },
+      return { enter() { s.t = 0; s.mine = false; d = 0; to = 0 }, tick(_, dt) { const t = auto(s, dt); if (!s.mine) to = .06 + cl((t - .5) / 6) * .44; d = toward(d, to, dt, 8); draw(((d % 1) + 1) % 1); const u = cl(d, 0, 1), x = tall ? mix(.12, .70, u) : mix(.46, .68, u), y = (tall ? .45 : .38) - Math.sin(u * 3.14) * (tall ? .057 : .13); cv.style.transform = `translate(${c.W * x - S * (tall ? 0 : .5)}px,${c.H * y - S * .5}px)` }, drag(dx) { s.mine = true; to = cl(to + dx / (c.W * .9), .02, .98) } } } },
 
   { id: 'iron', nav: 'light', dark: !tall, month: 'November', place: { kind: K.Reveal, t0: pic('hillspale'), t1: pic('hills'), p: [0, 0, 0, 0], zoom: tall ? 1 : 1.13, cy: 1 }, hint: 'Rub the hills', html: say('Iron makes these hills red.', 'It does the same for blood. IV iron infusions began in November.'),
     live(c) { const r = rubber(c.W, c.H); c.place.t2 = { draw: r.cv }; const s = { t: 0, mine: false }; let px = 0, py = 0, sp = 0; const R = Math.min(c.W, c.H) * .15
@@ -145,8 +151,8 @@ export const slides: Slide[] = [
 
   mens,
 
-  { id: 'marks', nav: 'light', month: 'January 2027', place: { kind: K.Still, t0: pic('start', true) }, hint: '', html: `<canvas class="geese"></canvas>` + say('On your marks.', '', 'one light') + say('January<br>2027', 'Here is what comes next.', 'two'),
-    live(c) { let t = 0; const sky = flock($(c.el, '.geese') as unknown as HTMLCanvasElement); return { leave() { sky.stop() }, enter() { t = 0; c.el.classList.remove('in'); const v = c.stage?.video(c.place); if (v) { v.loop = false; v.pause(); v.currentTime = .001 } }, tick(_, dt) { t += dt; const v = c.stage?.video(c.place); if (v && t > 1.3 && v.paused && !v.ended) v.play().catch(() => {}); if (v && t < 1.3) v.pause(); const on = v ? v.currentTime > 3.2 || t > 7 : t > 2; if (on && !c.el.classList.contains('in') && !calm) sky.play(.4); c.el.classList.toggle('in', on); sky.tick() } } } },
+  { id: 'marks', nav: 'light', month: 'January 2027', place: { kind: K.Still, t0: pic('start', true), still: pic('track') }, hint: '', html: say('On your marks.', '', 'one light') + say('January<br>2027', 'Here is what comes next.', 'two'),
+    live(c) { let t = 0; const sky = flock(c), lay = () => sky.lay(SKY[0] * c.W, SKY[1] * c.H, SKY[2] * c.W); return { resize: lay, leave() { sky.stop() }, enter() { t = 0; lay(); c.el.classList.remove('in'); const v = c.stage?.video(c.place); if (v) { v.loop = false; v.pause(); v.currentTime = .001 } }, tick(_, dt) { t += dt; const v = c.stage?.video(c.place); if (v && t > 1.3 && v.paused && !v.ended) v.play().catch(() => {}); if (v && t < 1.3) v.pause(); const on = v ? v.currentTime > 3.2 || t > 7 : t > 2; if (on && !c.el.classList.contains('in') && !calm) sky.play(.4); c.el.classList.toggle('in', on); sky.tick(dt) } } } },
 
   { id: 'vo2', nav: 'light', month: 'January 2027', place: { kind: K.Liquid, t0: pic('climb0'), t1: pic('climb1'), p: [0, 0, 0, 0] }, hint: 'Drag up to fill them', html: say('How much oxygen can you use?', 'VO<sub>2</sub> max testing starts in January.'),
     live(c) { const s = { t: 0, mine: false }; let v = 0, to = 0, sl = 0; return { enter() { s.t = 0; s.mine = false; v = to = 0 }, tick(_, dt) { const t = auto(s, dt); if (!s.mine) to = ease((t - .7) / 3.4); const o = v; v = toward(v, to, dt, 5); sl = toward(sl, cl(Math.abs(v - o) / Math.max(dt, .001) * 1.6), dt, 3); c.place.p![0] = v; c.place.p![1] = sl }, drag(dx, dy) { s.mine = true; to = cl(to + (-dy + dx * .4) / (c.H * .5)) } } } },
@@ -154,7 +160,7 @@ export const slides: Slide[] = [
   { id: 'run', nav: 'light', month: 'January 2027', place: { kind: K.Still, t0: pic('run', true), cy: 1 }, hint: 'Drag for speed', html: say('How do you run?', 'The AI treadmill reads every stride. Starting in January.'),
     live(c) { let v = 1, to = 1, h = false; return { enter() { v = to = 1; h = false }, tick(_, dt) { if (!h) to = toward(to, 1, dt, .35); v = toward(v, to, dt, 5); const q = c.stage?.video(c.place); if (q && Math.abs(q.playbackRate - v) > .02) q.playbackRate = v }, down() { h = true }, drag(dx) { to = cl(to + dx / (c.W * .45), .4, 1.7) }, up() { h = false } } } },
 
-  { id: 'iv', month: 'January 2027', dark: true, place: { kind: K.Pool, t0: pic('float'), t1: pic('float-mask'), p: [0, 1, 0, 0], ...(stub ? { zoom: 1.04, cy: 0 } : {}) }, hint: 'Touch the water', html: say('Wellness IVs.', 'Lie back. We start in January.') + `<div class="ivwrap" data-w><button type="button" class="ivcard" aria-label="Show the next option"><img alt="An arm resting on a chair, with an IV line taped in place" src="${m('arm.webp')}"><span class="ivt">${DRIP.map(([, n, w]) => `<span><strong>${n}</strong>${w}</span>`).join('')}</span></button>${DRIP.map(([f]) => `<img class="leaf" alt="" src="${m(`iv-${f}.webp`)}">`).join('')}</div>`,
+  { id: 'iv', month: 'January 2027', dark: true, place: { kind: K.Pool, t0: pic('float'), t1: pic('float-mask'), p: [0, 1, 0, 0], ...(stub ? { zoom: 1.04, cy: 0 } : {}) }, hint: 'Touch the water', html: say('Wellness IVs.', 'Lie back. We start in January.') + `<div class="ivwrap" data-w><button type="button" class="ivcard" aria-label="Show the next option"><img alt="An arm resting on a chair, with an IV line taped in place" src="${art('arm')}"><span class="ivt">${DRIP.map(([, n, w]) => `<span><strong>${n}</strong>${w}</span>`).join('')}</span></button>${DRIP.map(([f]) => `<img class="leaf" alt="" src="${art(`iv-${f}`)}">`).join('')}</div>`,
     live(c) { const w = $(c.el, '.ivwrap'), b = $(c.el, '.ivcard'), t = [...c.el.querySelectorAll('.ivt>span')], l = [...c.el.querySelectorAll('.leaf')]; let a = .8, n = 0, q = 0, z = 0; const show = (i: number) => { n = (i + DRIP.length) % DRIP.length; q = 3.4; [t, l].forEach(s => s.forEach((e, k) => { e.classList.toggle('on', k === n); e.classList.toggle('off', k === (n + DRIP.length - 1) % DRIP.length) })) }
       b.onclick = () => { show(n + 1); c.plink(); const r = b.getBoundingClientRect(); c.stage?.drop(r.left + r.width / 2, r.bottom, 1) }; show(0)
       return { enter() { show(0); q = 4.4; a = .8 }, tick(_, dt) { z += dt; if ((q -= dt) < 0) show(n + 1); w.style.transform = calm ? '' : `translateY(${(Math.sin(z * .9) * 5).toFixed(2)}px) rotate(${(Math.sin(z * .62) * .7).toFixed(3)}deg)`; a -= dt; if (a < 0 && !calm) { a = 2.9; const p = c.stage?.at(c.place, tall ? .47 : .76, tall ? .68 : .40); if (p) c.stage?.drop(p[0], p[1], .75) } }, down(x, y) { c.stage?.drop(x, y, 1.2) }, drag(_x, _y, x, y) { c.stage?.drop(x, y, .5) } } } },
@@ -168,7 +174,7 @@ export const slides: Slide[] = [
 
   { id: 'drops', month: '', place: { kind: K.Drops, t0: pic('plaster'), t1: { url: m('drops.webp') }, t2: { url: m('shade.webp') }, p: [0, 0, 0, .7] }, hint: 'Drag to throw them', html: say('Every last drop.', matchMedia('(hover: hover) and (pointer: fine)').matches ? 'Click one to go back in.' : 'Tap one to go back in.') + `<output class="name" aria-hidden="true"></output><ul class="again-list">${IN.map(([, n]) => `<li><button type="button">${n}</button></li>`).join('')}</ul>`,
     live(c) {
-      const pad = tall ? 14 : 40, top = Math.max(c.H * (tall ? .30 : .36), $(c.el, '.say').offsetTop + $(c.el, '.say').offsetHeight + (tall ? 20 : 26)), b = new Beads(IN.length, { l: pad, r: c.W - pad, t: top, b: c.H - (tall ? 74 : 66) }, tall ? .56 : .60), tag = $(c.el, '.name'); let first = true, over = -1, lx = 0, ly = 0
+      const pad = tall ? 14 : 40, top = Math.max(c.H * (tall ? .30 : .36), $(c.el, '.say').offsetTop + $(c.el, '.say').offsetHeight + (tall ? 20 : 26)), b = new Beads(IN.length, { l: pad, r: c.W - pad, t: top, b: c.H - (tall ? 74 : 66) }, tall ? .56 : .60), tag = $(c.el, '.name'); b.level = true; let first = true, over = -1, lx = 0, ly = 0
       const dive = (k: number) => { b.swell[k] = 1; c.plink(2); c.to(IN[k][0], b.x[k], b.y[k]) }
       const point = (k: number) => { over = k; tag.classList.toggle('in', k >= 0); if (k >= 0) tag.textContent = IN[k][1] }
       c.el.querySelectorAll<HTMLButtonElement>('.again-list button').forEach((e, k) => { e.onclick = () => dive(k); e.onfocus = () => point(k); e.onblur = () => point(-1) })
@@ -183,10 +189,10 @@ export const slides: Slide[] = [
       }
     } },
 
-  { id: 'thanks', month: '', dark: true, place: { kind: K.Pool, t0: pic('lake'), t1: { draw: bye.cv }, p: [0, 0, 0, 0] }, hint: '', html: `<h2 class="sr">Thank you for being here.</h2><div class="say end"><p class="lead" data-w>See you in January.</p><p class="links" data-w>${link('https://book.beoptimal.ca/', 'Book a visit')}${link(site, 'beoptimal.ca')}<button type="button" class="link again">Play it again</button></p><p class="small" data-w><span class="nb">630 Huronia Road, Unit 5, Barrie, ON</span><br>(437) 370-0291<br>People shown are not patients.</p></div>`,
+  { id: 'thanks', month: '', dark: true, place: { kind: K.Pool, t0: pic('lake'), t1: { draw: bye.cv }, p: [0, 0, tall ? 1 : .6, 0] }, hint: '', html: `<h2 class="sr">Thank you for being here.</h2><div class="say end"><p class="lead" data-w>See you in January.</p><p class="links" data-w>${link('https://book.beoptimal.ca/', 'Book a visit')}${link(site, 'beoptimal.ca')}<button type="button" class="link again">Play it again</button></p><p class="small" data-w><span class="nb">630 Huronia Road, Unit 5, Barrie, ON</span><br>(437) 370-0291<br>People shown are not patients.</p></div>`,
     live(c) {   // the seven hundred come back, and settle into the clinic's sign on the water
       const d = new Dots(document.createElement('canvas'), c.W, c.H, '#fff', '#fff'), im = new Image(); low = $(c.el, '.end').offsetTop; bye.paint(); const up = tall ? 66 : 54, S = Math.min(c.W * .50, (high - up) * (tall ? .74 : .80), c.H * .30), X = c.W / 2 - S / 2, Y = up + (high - up - S) * .5; let ok = false, o = 0, t = 0, rip = 0, still = false
-      im.onload = () => { if (S < 96) return; d.shape(X, Y, S, S, g => g.drawImage(im, 0, 0, S, S)); ok = true }; im.src = m('symbol-green-nobg.png')
+      im.onload = () => { if (S < 96) return; d.shape(X, Y, S, S, g => g.drawImage(im, 0, 0, S, S)); ok = true }; im.src = art('symbol')
       return { enter() { o = t = 0; rip = 1.6; still = false; if (ok) d.throwIn(c.W / 2, c.H * .4) }, tick(_, dt) { t += dt; if (ok && !d.on) d.throwIn(c.W / 2, c.H * .4); o = Math.min(1, o + dt * .7); c.place.p![0] = io(o); if (!still) { const g = bye.paint(); if (ok) d.tick(dt, g); c.stage?.touch(bye.cv); if (t > 1 && d.stir < .02) still = true } if ((rip -= dt) < 0 && !calm) { rip = 3.2; c.stage?.drop(c.W / 2, Y + S / 2, .7) } }, down(x, y) { c.stage?.drop(x, y, 1.2); d.mx = x; d.my = y; still = false }, drag(_x, _y, x, y) { c.stage?.drop(x, y, .5); d.mx = x; d.my = y; still = false }, move(x, y) { if (Math.hypot(x - d.mx, y - d.my) > 26) { d.mx = x; d.my = y; still = false; c.stage?.drop(x, y, .22) } }, up() { d.mx = d.my = -999; still = false } } } },
 ]
 export type { Ctx, Live }

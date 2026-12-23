@@ -1,8 +1,8 @@
-"""The dashboard's rings, growing outward a year at a time and then lifting: python3 tools/ringfilm.py <folder from rings.cjs> -> public/m/rings/<n>.webp"""
+"""The dashboard's rings, growing outward a year at a time and then lifting: python3 tools/ringfilm.py <folder from rings.cjs> -> film/rings/<n>.webp"""
 import sys, os, glob, numpy as np
 from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
-D = sys.argv[1]; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../public/m/rings/'); os.makedirs(OUT, exist_ok=True)
+D = sys.argv[1]; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../film/rings/'); os.makedirs(OUT, exist_ok=True)
 F = [Image.open(f).convert('RGBA') for f in sorted(glob.glob(D + '/*.png'))]; bb = [f.getbbox() for f in F]; box = (min(b[0] for b in bb), min(b[1] for b in bb), max(b[2] for b in bb), max(b[3] for b in bb)); cream = (255, 252, 247)
 b = bb[0]; cx, cy, R = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, (b[2] - b[0]) / 2; w, h = F[0].size; yy, xx = np.mgrid[0:h, 0:w]; rr = np.hypot(xx - cx, yy - cy)
 # the flat disc sits where the raised one will be, and every frame shares one box

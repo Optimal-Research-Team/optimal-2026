@@ -1,5 +1,6 @@
 import data from './tree.json'
-import { tall, m, cl, mix, io, sheet } from './kit'
+import { tall, art, cl, mix, io, sheet } from './kit'
+import { Strip, type Bits } from './pictures'
 /** The longevity dashboard's own tree: four rounds of birch, a pin for each of the 39 sample results, and three years of them.
     The rounds are pictures taken from the dashboard; the pins are placed with its own sums, so they can walk from year to year. */
 const G = tall ? data.t : data.w, SIDE = tall ? 't' : 'w', rad = (a: number) => a * Math.PI / 180
@@ -11,24 +12,23 @@ const back = <T,>(a: (T | null)[], y: number) => { for (let i = y; i >= 0; i--) 
 export const tally = (y: number) => { const n = [0, 0, 0, 0]; for (const q of data.m) { const s = back(q.s, y); if (s !== null) n[s]++ } return n }
 export const states = (y: number) => data.m.map(q => back(q.s, y))
 export class Tree {
-  g!: CanvasRenderingContext2D; im: HTMLImageElement[]; names = new Image(); x = 0; y = 0; k = 1; heads: { i: number; x: number; y: number; s: number }[] = []
+  g!: CanvasRenderingContext2D; private im = new Strip(Array.from({ length: G.n }, (_, i) => art(`tree/${SIDE}${i}`))); private names = new Image(); x = 0; y = 0; k = 1; heads: { i: number; x: number; y: number; s: number }[] = []
   grow = 0; tilt = 0; year = 0; age = -1; label = 0; hot = -1; private seen = ''
-  constructor(private cv: HTMLCanvasElement) { this.im = Array.from({ length: G.n }, (_, i) => { const e = new Image(); e.src = m(`tree/${SIDE}${i}.webp`); return e }); this.names.src = m(`tree/${SIDE}names.webp`) }
-  private ok(i: number) { const e = this.im[i]; return e.complete && e.naturalWidth > 0 }
-  get here() { let n = 0; for (let i = 0; i < G.n; i++) if (this.ok(i)) n++; return n / G.n }
+  constructor(private cv: HTMLCanvasElement) { this.names.src = art(`tree/${SIDE}names`) }
+  get here() { return this.im.here }
   /** lay it out: the picture's left, top and width on the page */
   lay(W: number, H: number, x: number, y: number, w: number) { this.g = sheet(this.cv, W, H); this.k = w / G.box[2]; this.x = x - G.box[0] * this.k; this.y = y - G.box[1] * this.k; this.seen = '' }
   private z(r: number) {   // the height of the step a pin stands on; crossing an edge it climbs
     const F = G.FR, w = 1.1 * G.DR / G.Ri; let k = 1; while (k < 4 && r >= F[k + 1]) k++; let z = G.STEP * (5 - k); const s3 = (s: number) => s * s * (3 - 2 * s)
     if (k > 1 && Math.abs(r - F[k]) < w) z += G.STEP * s3((F[k] + w - r) / (2 * w)); else if (k < 4 && Math.abs(r - F[k + 1]) < w) z -= G.STEP * s3((r - F[k + 1] + w) / (2 * w)); return [z, k - 1] as const }
   draw() {
-    const { g, k, im } = this, t = cl(this.tilt), key = [this.grow.toFixed(3), t.toFixed(4), this.year.toFixed(3), this.age.toFixed(2), this.label.toFixed(2), this.hot, this.here].join(); if (key === this.seen) return; this.seen = key
+    const { g, k, im } = this, t = cl(this.tilt), f = t * (G.n - 1), a = Math.floor(f), u = f - a, one = im.get(a), key = [this.grow.toFixed(3), t.toFixed(4), this.year.toFixed(3), Math.min(this.age, 2).toFixed(2), Math.min(this.label, 1).toFixed(2), this.hot, one?.[1], im.has(a + 1), this.names.complete].join(); if (key === this.seen) return; this.seen = key
     const W = innerWidth, H = innerHeight, R = mix(G.Rf, G.Ri, t), q = 1 - t * (1 - G.Q), cy = mix(G.cyF, G.cyI, t), P = (r: number, a: number, z: number) => { const A = rad(a + 180); return [G.cx + r * R * Math.sin(A), cy - r * R * q * Math.cos(A) - z * t] as const }
     g.clearRect(0, 0, W, H); if (this.grow <= 0) return; g.save(); g.translate(this.x, this.y); g.scale(k, k)
-    const f = t * (G.n - 1); let a = Math.floor(f); const u = f - a; while (a > 0 && !this.ok(a)) a--; const put = (e: HTMLImageElement) => g.drawImage(e, G.box[0], G.box[1], G.box[2], G.box[3])
+    const put = (e: Bits) => g.drawImage(e, G.box[0], G.box[1], G.box[2], G.box[3])
     if (this.grow < 1) {   // a ring at a time, out from the heart
-      const v = this.grow * 5, n = Math.min(4, Math.floor(v)), e = 1 - Math.pow(1 - (v - n), 2.4), r = R * mix(G.FR[n], n === 4 ? 1.06 : G.FR[n + 1], e); g.save(); g.beginPath(); g.arc(G.cx, cy, r, 0, 7); g.clip(); if (this.ok(0)) put(im[0]); g.restore()
-    } else { if (this.ok(a)) put(im[a]); if (u > .02 && a + 1 < G.n && this.ok(a + 1)) { g.globalAlpha = u; put(im[a + 1]); g.globalAlpha = 1 } }
+      const v = this.grow * 5, n = Math.min(4, Math.floor(v)), e = 1 - Math.pow(1 - (v - n), 2.4), r = R * mix(G.FR[n], n === 4 ? 1.06 : G.FR[n + 1], e); g.save(); g.beginPath(); g.arc(G.cx, cy, r, 0, 7); g.clip(); if (one) put(one[0]); g.restore()
+    } else if (one) { put(one[0]); if (u > .02 && one[1] === a && im.has(a + 1)) { g.globalAlpha = u; put(im.peek(a + 1)!); g.globalAlpha = 1 } }
     const nm = cl((t - .8) * 8) * cl(this.label); if (nm > 0 && this.names.complete && this.names.naturalWidth) { g.globalAlpha = nm; put(this.names); g.globalAlpha = 1 }
     if (!tall && this.label > 0) { g.font = '400 15px "Public Sans", sans-serif'; g.fillStyle = '#4A5945'; g.globalAlpha = cl(this.label) * cl((t - .6) * 2.5); g.textBaseline = 'middle'
       for (const [n, d] of G.sys as [string, number][]) { const s = Math.sin(rad(d + 180)), lo = Math.max(0, -Math.cos(rad(d + 180))), [x, y0] = P(1.09 + lo * .02, d, 0), y = y0 + lo * 26 - Math.max(0, Math.cos(rad(d + 180))) * 20 * t; g.textAlign = s > .25 ? 'left' : s < -.25 ? 'right' : 'center'; if (Math.abs(s) < .25 && Math.cos(rad(d + 180)) < 0) continue; g.shadowColor = '#FFFCF7'; g.shadowBlur = 7; const X = x + s * 6, Y = y - (Math.abs(s) < .25 ? 8 : 0); g.fillText(n, X, Y); g.fillText(n, X, Y) } g.shadowBlur = 0; g.globalAlpha = 1 }

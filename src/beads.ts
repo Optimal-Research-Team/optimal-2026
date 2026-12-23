@@ -3,6 +3,8 @@ import { cl, mix } from './kit'
 export class Beads {
   x: Float32Array; y: Float32Array; r: Float32Array; ox: Float32Array; oy: Float32Array; born: Float32Array; swell: Float32Array
   t = 0; held = -1; hx = 0; hy = 0; gx = 0; gy = 1
+  /** water finds its level: a drop left standing above the top of the box, over the words, rolls off towards the middle */
+  level = false
   constructor(public n: number, public box: { l: number; r: number; t: number; b: number }, fill: number) {
     const F = () => new Float32Array(n); this.x = F(); this.y = F(); this.r = F(); this.ox = F(); this.oy = F(); this.born = F(); this.swell = F()
     const area = (box.r - box.l) * (box.b - box.t) * fill, k = Array.from({ length: n }, (_, i) => .78 + .52 * ((i * .618 + .3) % 1)), s = Math.sqrt(area / Math.PI / k.reduce((a, b) => a + b * b, 0)), most = (box.r - box.l) * .19
@@ -19,7 +21,7 @@ export class Beads {
         if (this.t < this.born[i]) continue
         let vx = (x[i] - ox[i]) * .9965, vy = (y[i] - oy[i]) * .9965; const sp = Math.hypot(vx, vy); if (sp < .012) { vx *= .6; vy *= .6 } const cap = R[i] * .55; if (sp > cap) { vx *= cap / sp; vy *= cap / sp }
         ox[i] = x[i]; oy[i] = y[i]
-        if (i === this.held) { x[i] += (this.hx - x[i]) * .34; y[i] += (this.hy - y[i]) * .34 } else { x[i] += vx + this.gx * G * h * h; y[i] += vy + this.gy * G * h * h }
+        if (i === this.held) { x[i] += (this.hx - x[i]) * .34; y[i] += (this.hy - y[i]) * .34 } else { const high = this.level && this.t > this.born[i] + 1.2 && y[i] - R[i] < this.box.t ? (x[i] < (l + r) / 2 ? 1.3 : -1.3) : 0; x[i] += vx + (this.gx + high) * G * h * h; y[i] += vy + this.gy * G * h * h }
       }
       for (let k = 0; k < 7; k++) {
         for (let i = 0; i < n; i++) { if (this.t < this.born[i]) continue

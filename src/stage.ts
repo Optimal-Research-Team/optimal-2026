@@ -1,9 +1,10 @@
+import { picture, type Bits } from './pictures'
 /* One full-screen WebGL picture. It shows a "place", and when the story moves on a stone lands in the water where you
    tapped and the next place opens inside the ring. Everything that is read (words, links) stays in the DOM above it. */
 
 export const enum K { Still, Pool, Lake, Reveal, Liquid, Fog, Film, Colour, Drops, Flute }
 
-export type Pic = { url?: string; video?: string; draw?: HTMLCanvasElement; frames?: (i: number) => string; count?: number; /** lay the next frame over this one between steps */ smooth?: boolean }
+export type Pic = { url?: string; /** the page's own first picture, already on its way */ from?: HTMLImageElement; video?: string; draw?: HTMLCanvasElement; frames?: (i: number) => string; count?: number; /** lay the next frame over this one between steps */ smooth?: boolean }
 export interface Place {
   kind: K
   t0?: Pic; t1?: Pic; t2?: Pic
@@ -11,7 +12,8 @@ export interface Place {
   colour?: [number, number, number]
   p?: [number, number, number, number]
   frame?: number
-  overlay?: boolean            // t1 is drawn in screen space (words lying in the water)
+  still?: Pic                  // what stands in where nothing can move
+  birds?: [number, number, number, number]   // a flock on t2, filmed on white: left, top, width, height in px; p[2] is how plainly it shows
 }
 
 const VERT = `#version 300 es
@@ -22,7 +24,7 @@ precision highp float; precision highp int;
 in vec2 v; out vec4 o;
 uniform float uS, uT, uR; uniform vec2 uC; uniform vec4 uD[8];
 uniform int kA, kB; uniform vec4 fA, fB, pA, pB; uniform vec3 cA, cB;
-uniform vec4 uL, uB[20]; uniform vec3 uV; uniform float uQ;
+uniform vec4 uL, uB[20], uG; uniform vec3 uV; uniform float uQ;
 uniform sampler2D a0, a1, a2, b0, b1, b2;
 
 float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
@@ -57,12 +59,15 @@ vec3 place(int k, sampler2D t0, sampler2D t1, sampler2D t2, vec4 f, vec4 p, vec3
   vec2 t = uv*f.xy+f.zw;
   if(k==7) return c - (noise(q*420.)-.5)*.012;
   if(k==0 && p.w>0.) return texture(t0, t).rgb*shade(t1, q, p.w);
-  if(k==0 || k==6){ vec3 c0 = texture(t0, t).rgb; if(uQ>0.){ vec2 px = .8/vec2(textureSize(t0,0)); vec3 av = (texture(t0,t+vec2(px.x,0)).rgb+texture(t0,t-vec2(px.x,0)).rgb+texture(t0,t+vec2(0,px.y)).rgb+texture(t0,t-vec2(0,px.y)).rgb)*.25; c0 += clamp((c0-av)*uQ,-.07,.07); } return c0; }
+  if(k==0 || k==6){ vec3 c0 = texture(t0, t).rgb; if(uQ>0.){ vec2 px = .8/vec2(textureSize(t0,0)); vec3 av = (texture(t0,t+vec2(px.x,0)).rgb+texture(t0,t-vec2(px.x,0)).rgb+texture(t0,t+vec2(0,px.y)).rgb+texture(t0,t-vec2(0,px.y)).rgb)*.25; c0 += clamp((c0-av)*uQ,-.07,.07); }
+    if(p.z>0.){ vec2 g = (uv-uG.xy)/uG.zw; if(g.x>0. && g.x<1. && g.y>0. && g.y<1.) c0 = mix(c0, vec3(.204,.259,.188), clamp((.933-texture(t2,g).g)*1.457,0.,1.)*.92*p.z*smoothstep(0.,.09,g.x)*smoothstep(1.,.91,g.x)); }   // dark birds on white: the white is taken for clear
+    return c0; }
   if(k==9){                                        // a view behind a sheet of fluted glass: p = a reed's width, how far the glass has slid, how strong, one pixel
     vec2 d = vec2(.956,-.292); float W = p.x, X = p.w, s = (dot(q,d)+p.y)/W, id = floor(s), h = s-id, k2 = p.z*(.78+.22*sin(id*1.7)), x = h*W, r = W-x;
     vec2 off = d*(h-.5)*W*.9*k2 + vec2(0., sin(id*2.31)*5.33*X*k2); vec3 col = texture(t0, clamp((uv+off/vec2(uS,1.))*f.xy+f.zw, .002, .998)).rgb;
     float e = x/X, g = r/X, lip = 1.-smoothstep(.75,1.6,e), seam = 1.-smoothstep(.5,1.4,g), bow = sin(h*3.14159);
-    col *= (1.-.5*k2*seam)*(1.-.26*k2*exp(-g/9.))*(1.+.18*k2*(bow-.5)); col += vec3(1.,.98,.94)*k2*(lip*.34+.07*exp(-e/8.)); return col*.97; }
+    float calm = mix(.26, 1., smoothstep(.42,.80,uv.y));   // the edges of the glass stay quiet behind the words
+    col *= (1.-.42*k2*calm*seam)*(1.-.20*k2*calm*exp(-g/9.))*(1.+.16*k2*(bow-.5)); col += vec3(1.,.98,.94)*k2*calm*(lip*.30+.07*exp(-e/8.)); return col*.97; }
   if(k==8){                                        // the whole year, a drop for each place
     vec3 col = texture(t0,t).rgb; if(p.w>0.) col *= shade(t2, q, p.w); float sh = 0., glow = 0.;
     for(int i=0;i<20;i++){ vec4 b = uB[i]; if(b.z<=0.) continue; vec2 e = (q-b.xy)/b.z-vec2(.13,.24); float s = length(e);
@@ -85,8 +90,8 @@ vec3 place(int k, sampler2D t0, sampler2D t1, sampler2D t2, vec4 f, vec4 p, vec3
       vec4 w = texture(t1,u2); if(s>0.) for(int i=0;i<6;i++){ float an = float(i)*1.0472; w += texture(t1,u2+vec2(cos(an)/uS,sin(an))*z*.016); } if(s>0.) w /= 7.;
       float up = (1.-z)*p.x, sh = 0.; for(int i=0;i<8;i++){ float an = float(i)*.7854+.4; sh += texture(t1, u2-vec2(.004,.010)*(1.-s)+vec2(cos(an)/uS,sin(an))*(i%2==0?.010:.0045)).a; } col *= 1.-sh*.125*.46*up*(1.-w.a);
       col = mix(col, mix(vec3(.62,.80,.86), min(w.rgb/max(w.a,.02),vec3(1.))*vec3(1.,.988,.968), 1.-s)*(1.+r.z*.35), w.a*up*.97); return col; }
-    if(p.x>0.){ vec2 dt = r.xy*.034 + sw*.010; float sh = texture(t1, uv+dt-vec2(.010,.014)).a, w = texture(t1, uv+dt).a;
-      col *= 1.-sh*.42*p.x*(1.-w); col = mix(col, vec3(1.,.988,.968)*(1.+r.z*.35), w*p.x*.97); }
+    if(p.x>0.){ vec2 dt = r.xy*.034 + sw*.010; vec2 o = vec2(.010,.014)*(1.-.62*p.z), so = o*.34; float w = texture(t1, uv+dt).a, sh = .25*(texture(t1, uv+dt-o-so).a+texture(t1, uv+dt-o+so).a+texture(t1, uv+dt-o+vec2(so.x,-so.y)).a+texture(t1, uv+dt-o-vec2(so.x,-so.y)).a);   // p.z: how close the words lie to the bottom; smaller words, a closer shadow
+      col *= 1.-sh*.44*p.x*(1.-w); col = mix(col, vec3(1.,.988,.968)*(1.+r.z*.35), w*p.x*.97); }
     return col; }
   if(k==2){                                        // standing at the shore
     float m = texture(t1, t).r; vec3 r = rings(q, 3.4)*m;
@@ -135,9 +140,10 @@ void main(){
   col += (h21(gl_FragCoord.xy*.7317+fract(uT*7.13)*61.)-.5)*.022;      // a breath of film grain, which also keeps skies smooth
   o = vec4(col,1.); }`
 
+type Source = Bits | HTMLCanvasElement
 class Tex {
-  t: WebGLTexture; w = 1; h = 1; ready = false; el?: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement; used = 0
-  imgs?: HTMLImageElement[]; at = -1; dirty = true; waiters: (() => void)[] = []
+  t: WebGLTexture; w = 1; h = 1; ready = false; el?: Source; dirty = true; vid?: HTMLVideoElement
+  imgs?: HTMLImageElement[]; at = -1; private waiters: (() => void)[] = []; private off = new AbortController(); private news = false; private shown = -1; private tells = false; private mixer?: HTMLCanvasElement
   constructor(private gl: WebGL2RenderingContext, public pic: Pic, private mip: boolean) {
     this.t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.t)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([232, 237, 226, 0]))
@@ -145,29 +151,28 @@ class Tex {
     if (pic.draw) { this.el = pic.draw; this.ready = true; this.w = pic.draw.width; this.h = pic.draw.height }
     else if (pic.frames) {
       this.imgs = Array.from({ length: pic.count! }, (_, i) => { const im = new Image(); im.decoding = 'async'; im.dataset.src = pic.frames!(i); return im })
-      this.imgs[0].onload = () => this.go(this.imgs![0]); this.imgs[0].src = this.imgs[0].dataset.src!
-      this.fill()
+      this.imgs[0].onload = () => { this.take(this.imgs![0]); this.done() }; this.imgs[0].src = this.imgs[0].dataset.src!; this.fill()
     } else {
-      const im = new Image(); im.decoding = 'async'; im.onload = () => { if (!pic.video || !this.ready) this.go(im) }; let miss = 0; im.onerror = () => { if (miss++ < 3 && pic.url) setTimeout(() => { im.src = `${pic.url}?${miss}` }, 500 * miss); else this.done() }   // a phone in a lift: ask again
-      if (pic.url) im.src = pic.url
-      if (pic.video) {
-        const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous'
-        v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.src = pic.video; this.vid = v
-      }
+      if (pic.url) picture(pic.url, this.off.signal, pic.from).then(b => this.take(b), () => {}).then(() => this.done())
+      if (pic.video) this.reel(pic.video)
     }
   }
-  vid?: HTMLVideoElement; private mixer?: HTMLCanvasElement
+  private reel(src: string) {
+    const v = this.vid = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous'; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.src = src
+    const tell = () => { this.news = this.tells = true; v.requestVideoFrameCallback(tell) }; if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(tell)
+    for (const e of ['seeked', 'pause', 'loadeddata']) v.addEventListener(e, () => { this.news = true })
+  }
   private fill() {                                 // every fourth frame first, so a drag works long before the last one lands
     const n = this.imgs!.length, order: number[] = []
     for (const s of [4, 2, 1]) for (let i = 0; i < n; i += s) if (!order.includes(i)) order.push(i)
     let k = 1; const next = () => { const i = order[k++]; if (i === undefined) return; const im = this.imgs![i]; im.onload = im.onerror = next; im.src = im.dataset.src! }
     for (let j = 0; j < 5; j++) next()
   }
-  private go(el: HTMLImageElement) { this.el = el; this.w = el.naturalWidth; this.h = el.naturalHeight; this.dirty = true; this.done() }
+  private take(el: Source) { this.el = el; if (!this.running) [this.w, this.h] = 'naturalWidth' in el ? [el.naturalWidth, el.naturalHeight] : [el.width, el.height]; this.dirty = true }
   private done() { this.ready = true; this.waiters.splice(0).forEach(f => f()) }
   whenReady() { return this.ready ? Promise.resolve() : new Promise<void>(r => this.waiters.push(r)) }
   play(on: boolean) { const v = this.vid; if (!v) return; if (on) v.play().catch(() => {}); else v.pause() }
-  /** how much of a film has arrived, 0 to 1, and which frame is really showing */
+  /** how much of a run of pictures has arrived, 0 to 1, and which of them is really showing */
   get here() { return this.imgs ? this.imgs.filter(e => e?.src && e.complete && e.naturalWidth > 0).length / this.imgs.length : 1 }
   get showing() { return this.at }
   frame(i: number) {
@@ -180,66 +185,81 @@ class Tex {
       const j = Math.max(0, Math.min(this.imgs.length - 1, i)), a = Math.floor(j), u = Math.round((j - a) * 16) / 16
       if (ok(a) && ok(Math.min(a + 1, this.imgs.length - 1))) {
         if (a + u === this.at) return; const im = this.imgs[a], c = this.mixer ??= Object.assign(document.createElement('canvas'), { width: im.naturalWidth, height: im.naturalHeight }), g = c.getContext('2d')!
-        g.globalAlpha = 1; g.drawImage(im, 0, 0); if (u) { g.globalAlpha = u; g.drawImage(this.imgs[a + 1], 0, 0) } this.at = a + u; this.el = c; this.w = c.width; this.h = c.height; this.dirty = true; return
+        g.globalAlpha = 1; g.drawImage(im, 0, 0); if (u) { g.globalAlpha = u; g.drawImage(this.imgs[a + 1], 0, 0) } this.at = a + u; this.take(c); return
       }
     }
-    if (k === this.at) return
-    this.at = k; this.el = this.imgs[k]; this.w = this.imgs[k].naturalWidth; this.h = this.imgs[k].naturalHeight; this.dirty = true
+    if (k !== this.at) { this.at = k; this.take(this.imgs[k]) }
   }
+  private get running() { const v = this.vid; return !!v && v.readyState >= 2 && v.currentTime > 0 }
+  /** is there anything here that the chip has not been given yet? A film counts only when it has really moved to another frame. */
+  get stale() { return this.running ? this.news || Math.abs(this.vid!.currentTime - this.shown) > (this.tells ? .12 : .03) : this.dirty && !!this.el }
   bind(unit: number) {
-    const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, this.t)
-    const v = this.vid
-    if (v && v.readyState >= 2 && v.currentTime > 0) { this.w = v.videoWidth; this.h = v.videoHeight; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); return }
-    if (this.dirty && this.el) {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.el as TexImageSource); this.dirty = false
-      if (this.mip) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D) }
-    }
+    const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, this.t); if (!this.stale) return
+    if (this.running) { const v = this.vid!; this.news = false; this.shown = v.currentTime; this.w = v.videoWidth; this.h = v.videoHeight; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); return }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.el as TexImageSource); this.dirty = false
+    if (this.mip) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D) }
+    if (this.el && 'close' in this.el) { this.el.close(); this.el = undefined }       // the chip has it now; ten megabytes less to carry
   }
-  free() { this.gl.deleteTexture(this.t); if (this.vid) { this.vid.pause(); this.vid.removeAttribute('src'); this.vid.load() } this.imgs?.forEach(i => { i.onload = i.onerror = null; i.removeAttribute('src') }) }
+  free() { this.off.abort(); this.gl.deleteTexture(this.t); if (this.el && 'close' in this.el) this.el.close(); if (this.vid) { this.vid.pause(); this.vid.removeAttribute('src'); this.vid.load() } this.imgs?.forEach(i => { i.onload = i.onerror = null; i.removeAttribute('src') }) }
 }
+
+/** kinds that move by themselves: water, liquid, drops of water, and leaves in the wind */
+const stirs = (p: Place) => p.kind === K.Pool || p.kind === K.Lake || p.kind === K.Liquid || p.kind === K.Drops || (p.kind === K.Still && (p.p?.[3] ?? 0) > 0)
+const wet = (p: Place) => p.kind === K.Pool || p.kind === K.Lake || p.kind === K.Liquid
+const NAMES = ['uS', 'uT', 'uR', 'uC', 'uD', 'uL', 'uB', 'uG', 'uV', 'uQ', 'kA', 'kB', 'fA', 'fB', 'pA', 'pB', 'cA', 'cB', 'a0', 'a1', 'a2', 'b0', 'b1', 'b2'] as const
+const NONE = [0, 0, 0, 0] as const, CREAM = [1, .988, .968] as const
 
 export class Stage {
   gl: WebGL2RenderingContext; ok = true
-  private u: Record<string, WebGLUniformLocation | null> = {}
-  private tex = new Map<string, Tex>(); private blank: Tex
+  private u = {} as Record<typeof NAMES[number], WebGLUniformLocation | null>
+  private tex = new Map<string, Tex>(); private drawn = new Map<HTMLCanvasElement, Tex>(); private blank: Tex
   lens: [number, number, number, number] = [0, 0, 0, 0]; lv: [number, number, number] = [1, 0, 0]; beads = new Float32Array(80); q = 1; private wide = matchMedia('(hover: hover) and (pointer: fine)').matches
-  private drops = new Float32Array(32); private di = 0
+  private drops = new Float32Array(32); private di = 0; private last = -99
   a: Place; b: Place; r = -1; c: [number, number] = [0, 0]; t = 0; w = 1; h = 1
+  /** how many pictures have been drawn so far */
+  count = 0
+  private up: Promise<void>; private can = false
   constructor(public cv: HTMLCanvasElement, first: Place) {
     const gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false })
     if (!gl) throw new Error('no webgl2')
     this.gl = gl; this.a = this.b = first
-    const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader'); return s }
-    const p = gl.createProgram()!; gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(p)
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'link')
-    gl.useProgram(p)
-    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-    const l = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0)
-    for (const n of ['uS', 'uT', 'uR', 'uC', 'uD', 'uL', 'uB', 'uV', 'uQ', 'kA', 'kB', 'fA', 'fB', 'pA', 'pB', 'cA', 'cB', 'a0', 'a1', 'a2', 'b0', 'b1', 'b2']) this.u[n] = gl.getUniformLocation(p, n)
-    ;['a0', 'a1', 'a2', 'b0', 'b1', 'b2'].forEach((n, i) => gl.uniform1i(this.u[n], i))
+    const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s }
+    const p = gl.createProgram()!, v = sh(gl.VERTEX_SHADER, VERT), f = sh(gl.FRAGMENT_SHADER, FRAG); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p); this.up = this.wake(p, f)
     const e = document.createElement('canvas'); e.width = e.height = 2; this.blank = new Tex(gl, { draw: e }, false)
     cv.addEventListener('webglcontextlost', ev => { ev.preventDefault(); this.ok = false; document.documentElement.classList.add('flat') })
     this.size(); new ResizeObserver(() => { if (cv.clientHeight && (Math.abs(cv.clientHeight - this.h) > 1 || Math.abs(innerWidth - this.w) > 1)) this.size() }).observe(cv)   // whenever its box changes, measure again
   }
-  private key(p: Pic) { return p.video || p.url || p.frames?.(0) || '' }
-  private drawn = new Map<HTMLCanvasElement, Tex>()
-  tx(p: Pic | undefined, mip = false): Tex {
+  /** the chip prepares its program by itself while the pictures arrive; asking for it too early would hold up the page */
+  private async wake(p: WebGLProgram, f: WebGLShader) {
+    const gl = this.gl, side = gl.getExtension('KHR_parallel_shader_compile'), t = performance.now()
+    while (side && !gl.isContextLost() && !gl.getProgramParameter(p, side.COMPLETION_STATUS_KHR) && performance.now() - t < 6000) await new Promise(r => setTimeout(r, 12))
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { this.ok = false; throw new Error(gl.getProgramInfoLog(p) || gl.getShaderInfoLog(f) || 'link') }
+    gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+    const l = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0)
+    for (const n of NAMES) this.u[n] = gl.getUniformLocation(p, n)
+    ;(['a0', 'a1', 'a2', 'b0', 'b1', 'b2'] as const).forEach((n, i) => gl.uniform1i(this.u[n], i)); this.can = true
+  }
+  private tx(p: Pic | undefined, mip = false): Tex {
     if (!p) return this.blank
     if (p.draw) { let t = this.drawn.get(p.draw); if (!t) this.drawn.set(p.draw, t = new Tex(this.gl, p, false)); return t }
-    const k = this.key(p); let t = this.tex.get(k); if (!t) this.tex.set(k, t = new Tex(this.gl, p, mip)); t.used = performance.now(); return t
+    const k = key(p); let t = this.tex.get(k); if (!t) this.tex.set(k, t = new Tex(this.gl, p, mip)); return t
   }
   touch(cv: HTMLCanvasElement) { const t = this.drawn.get(cv); if (t) t.dirty = true }
-  load(pl: Place) { return Promise.all([pl.t0, pl.t1].filter(Boolean).map((p, i) => this.tx(p, pl.kind === K.Fog && i === 0).whenReady())) }
+  /** everything a place needs before it can be shown */
+  load(pl: Place): Promise<unknown> { return Promise.all([this.up, ...[pl.t0, pl.t1].filter(Boolean).map((p, i) => this.tx(p, pl.kind === K.Fog && i === 0).whenReady())]) }
   play(pl: Place, on: boolean) { if (pl.t0?.video) this.tx(pl.t0).play(on) }
   video(pl: Place) { return pl.t0?.video ? this.tx(pl.t0).vid : undefined }
-  /** let go of pictures that are far from where the reader is */
+  flock(pl: Place) { return pl.t2?.video ? this.tx(pl.t2).vid : undefined }
   film(p: Place) { const t = this.tx(p.t0, p.kind === K.Fog); return { here: t.here, showing: t.showing } }
-  prune(keep: Place[]) { const ks = new Set(keep.flatMap(p => [p.t0, p.t1, p.t2]).filter(Boolean).map(p => this.key(p!))); for (const [k, t] of this.tex) if (!ks.has(k)) { t.free(); this.tex.delete(k) } }
+  /** let go of pictures that are far from where the reader is */
+  prune(keep: Place[]) { const ks = new Set(keep.flatMap(p => [p.t0, p.t1, p.t2]).filter(Boolean).map(p => key(p!))); for (const [k, t] of this.tex) if (!ks.has(k)) { t.free(); this.tex.delete(k) } }
   size() {
     const w = innerWidth, h = this.cv.clientHeight || innerHeight; let d = Math.min(devicePixelRatio || 1, 2); d = Math.min(d, Math.sqrt((this.wide ? 5.4e6 : 2.6e6) / (w * h))) * this.q
-    this.w = w; this.h = h; this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); this.gl.viewport(0, 0, this.cv.width, this.cv.height)
+    this.w = w; this.h = h; this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); this.gl.viewport(0, 0, this.cv.width, this.cv.height); this.wipe()
   }
-  drop(x: number, y: number, k = 1) { this.drops.set([x / this.h, y / this.h, this.t, k], this.di * 4); this.di = (this.di + 1) % 8 }
+  /** whatever is on screen, draw it again */
+  wipe() { this.was[0] = NaN }
+  drop(x: number, y: number, k = 1) { this.drops.set([x / this.h, y / this.h, this.t, k], this.di * 4); this.di = (this.di + 1) % 8; this.last = this.t }
   private fit(p: Place, t: Tex): [number, number, number, number] {
     const S = this.w / this.h, T = t.w / t.h, z = p.zoom ?? 1; let x = 1, y = 1
     if (p.contain ? S < T : S > T) y = T / S; else x = S / T
@@ -249,22 +269,35 @@ export class Stage {
   at(p: Place, u: number, v: number) { const f = this.fit(p, this.tx(p.t0)); return [(u - f[2]) / f[0] * this.w, (v - f[3]) / f[1] * this.h] as const }
   /** size of the picture on screen, in px */
   span(p: Place) { const f = this.fit(p, this.tx(p.t0)); return [this.w / f[0], this.h / f[1]] as const }
-  /** the picture's own colour along its top and its bottom edge; only right after a render */
+  private row?: Uint8Array
+  /** the picture's own colour along its top and its bottom edge; draws first, since only a fresh picture can be read */
   edges() {
-    const gl = this.gl, w = this.cv.width, px = this.row?.length === w * 4 ? this.row : this.row = new Uint8Array(w * 4)
+    this.render(this.t); const gl = this.gl, w = this.cv.width, px = this.row?.length === w * 4 ? this.row : this.row = new Uint8Array(w * 4)
     return [this.cv.height - 2, 1].map(y => { gl.readPixels(0, y, w, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < px.length; i += 32) { r += px[i]; g += px[i + 1]; b += px[i + 2]; n++ } return [r / n, g / n, b / n] })
   }
-  private row?: Uint8Array
-  render(t: number) {
-    if (!this.ok) return
-    this.t = t; const gl = this.gl, u = this.u
+  private was = new Float32Array(112); private now = new Float32Array(112); private on?: Place; private when = 0
+  /** all that a drawing depends on, apart from time and the pictures themselves */
+  private note(n: Float32Array) { const p = this.b; let k = 0; for (const v of [this.fit(p, this.tx(p.t0)), p.p ?? NONE, p.colour ?? CREAM, this.lens, p.birds ?? NONE]) for (const x of v) n[k++] = x; n[k] = this.lv[2]; if (p.kind === K.Drops) n.set(this.beads, 24); else n.fill(0, 24) }
+  /** Would a new drawing look any different from the one on screen? Nothing has moved by an eighth of a pixel, no film has gone on a frame: then it stays, and the phone rests. What only stirs by itself is drawn half as often. */
+  private same(t: number) {
+    const B = this.b, n = this.now, all = [B.t0, B.t1, B.t2]; if (this.r >= 0 || this.on !== B || all.some((p, i) => p && this.tx(p, B.kind === K.Fog && i === 0).stale)) return false
+    this.note(n); for (let i = 0; i < n.length; i++) if (!(Math.abs(n[i] - this.was[i]) < 1.5e-4)) return false
+    return !stirs(B) || (t - this.when < (this.wide ? .012 : .028) && !(wet(B) && t - this.last < 4.6))
+  }
+  /** `ease`: skip the drawing when it would change nothing */
+  render(t: number, ease = false) {
+    if (!this.ok || !this.can) return; this.t = t; if (ease && this.same(t)) return
+    const gl = this.gl, u = this.u; this.count++; this.when = t; this.on = this.b
     gl.uniform1f(u.uS, this.w / this.h); gl.uniform1f(u.uT, t); gl.uniform1f(u.uR, this.r); gl.uniform2f(u.uC, this.c[0] / this.h, this.c[1] / this.h); gl.uniform4fv(u.uD, this.drops)
     gl.uniform4f(u.uL, this.lens[0] / this.h, this.lens[1] / this.h, this.lens[2] / this.h, this.lens[3]); gl.uniform3fv(u.uV, this.lv); gl.uniform4fv(u.uB, this.beads); gl.uniform1f(u.uQ, this.wide ? 1.1 : 0)
-    ;([[this.a, 'A', 0], [this.b, 'B', 3]] as const).forEach(([p, s, o]) => {
-      const t0 = this.tx(p.t0, p.kind === K.Fog); if (p.t0?.frames) t0.frame(p.frame ?? 0)
-      t0.bind(o); this.tx(p.t1).bind(o + 1); this.tx(p.t2).bind(o + 2)
-      gl.uniform1i(u['k' + s], p.kind); gl.uniform4fv(u['f' + s], this.fit(p, t0)); gl.uniform4fv(u['p' + s], p.p ?? [0, 0, 0, 0]); gl.uniform3fv(u['c' + s], p.colour ?? [1, .988, .968])
-    })
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    const g = this.b.birds ?? this.a.birds; if (g) gl.uniform4f(u.uG, g[0] / this.w, g[1] / this.h, g[2] / this.w, g[3] / this.h)
+    if (this.r >= 0) this.lay(this.a, 'A', 0); this.lay(this.b, 'B', 3); gl.drawArrays(gl.TRIANGLES, 0, 3)
+    this.note(this.was)
+  }
+  private lay(p: Place, s: 'A' | 'B', o: number) {
+    const gl = this.gl, u = this.u, t0 = this.tx(p.t0, p.kind === K.Fog); if (p.t0?.frames) t0.frame(p.frame ?? 0)
+    t0.bind(o); this.tx(p.t1).bind(o + 1); this.tx(p.t2).bind(o + 2)
+    gl.uniform1i(u[`k${s}`], p.kind); gl.uniform4fv(u[`f${s}`], this.fit(p, t0)); gl.uniform4fv(u[`p${s}`], p.p ?? NONE); gl.uniform3fv(u[`c${s}`], p.colour ?? CREAM)
   }
 }
+const key = (p: Pic) => p.video || p.url || p.frames?.(0) || ''

@@ -1,7 +1,12 @@
-import { tall, cl, m } from './kit'
-/** a flock crossing the sky: dark birds filmed on white, so the white is taken for clear */
-export function flock(cv: HTMLCanvasElement) {
-  const v = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.preload = 'none'; v.src = m('geese.mp4')
-  const w = tall ? 588 : 880, h = Math.round(w * 156 / 880); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true })!; let last = -1
-  return { play(from = 0) { try { v.currentTime = from } catch { /* not loaded yet */ } v.play().catch(() => {}) }, stop() { v.pause() }, tick() { if (v.readyState < 2 || v.currentTime === last) return; last = v.currentTime; g.drawImage(v, 0, 0, w, h); const im = g.getImageData(0, 0, w, h), d = im.data; for (let i = 0; i < d.length; i += 4) { const a = cl((238 - d[i + 1]) / 175); d[i] = 52; d[i + 1] = 66; d[i + 2] = 48; d[i + 3] = a * 235 } g.putImageData(im, 0, 0) } }
+import { cl, m, type Ctx } from './kit'
+/** A flock crossing the sky. The birds were filmed on white, and the big picture's own shader takes the white for clear, so they cost the page nothing. */
+export function flock(c: Ctx) {
+  const p = c.place, v = () => c.stage?.flock(p); let on = false; p.t2 = { video: m('geese.mp4') }; p.p = [0, 0, 0, 0]; v()
+  return {
+    /** left, top and width of the strip of sky they cross; no width, no birds */
+    lay(x: number, y: number, w: number) { p.birds = w ? [x, y, w, w * 156 / 880] : undefined },
+    play(from = 0) { if (on) return; on = true; const q = v(); if (!q) return; try { q.currentTime = from } catch { /* not loaded yet */ } q.play().catch(() => {}) },
+    stop() { on = false; p.p![2] = 0; v()?.pause() },
+    tick(dt: number) { p.p![2] = p.birds ? cl(p.p![2] + (on ? dt / 1.4 : 0)) : 0 },
+  }
 }

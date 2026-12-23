@@ -1,12 +1,16 @@
 import type { Stage, Place, Pic } from './stage'
+import kept from './webp.json'
 export const tall = innerWidth / innerHeight < .82
 /** a phone held sideways: wide, but hardly any height */
 export const low = !tall && innerHeight < 500
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 const base = import.meta.env.BASE_URL
 export const m = (p: string) => `${base}m/${p}`
-/** the tall or the wide cut of a picture */
-export const pic = (n: string, video = false): Pic => ({ url: m(`${n}-${tall ? 't' : 'w'}.webp`), video: video ? m(`${n}-${tall ? 't' : 'w'}.mp4`) : undefined })
+const light = document.documentElement.dataset.avif === '1', KEPT = new Set(kept)      // boot.ts asks the browser first
+/** a picture by name: the lighter copy where the browser can read it */
+export const art = (n: string) => m(n + (light && !KEPT.has(n) ? '.avif' : '.webp'))
+/** the tall or the wide cut of a picture, and of its film */
+export const pic = (n: string, video = false): Pic => { const k = `${n}-${tall ? 't' : 'w'}`; return { url: art(k), video: video ? m(`${k}.mp4`) : undefined } }
 export const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t
 export const ease = (t: number) => 1 - Math.pow(1 - cl(t), 3)

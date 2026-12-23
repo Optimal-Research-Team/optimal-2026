@@ -1,4 +1,4 @@
-import { m } from './kit'
+import { art } from './kit'
 /** The men's health dashboard's collection tube: glass, a ribbed cap and a printed label, drawn by one small shader. It rolls. */
 const FS = `precision highp float;uniform sampler2D L;uniform vec2 R,C;uniform float S,A;uniform vec4 G;uniform vec3 CAP;
   const float PI=3.14159265,XC0=-5.15,XC1=-2.9,RC=1.2,XG0=-4.,XG1=4.15,XL0=-2.3,XL1=3.3,WRAP=.88,RI=.9;
@@ -62,7 +62,7 @@ function label(done: (c: HTMLCanvasElement) => void) {
   const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d')!, mark = new Image(), forest = '#2C4E25', cream = '#FBF8F2'
   mark.onload = () => { const w = 780, h = w * mark.naturalHeight / mark.naturalWidth, t = document.createElement('canvas'); t.width = mark.naturalWidth; t.height = mark.naturalHeight; const g = t.getContext('2d')!; g.drawImage(mark, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = forest; g.fillRect(0, 0, t.width, t.height)
     x.fillStyle = cream; x.fillRect(0, 0, 1024, 512); x.drawImage(t, 150, 60, w, h); x.fillStyle = '#1F241C'; x.font = '400 66px Castoro, Georgia, serif'; x.fillText('Men’s Health', 154, 372); x.fillStyle = forest; x.fillRect(150, 430, 800, 3); x.fillRect(0, 512, 1024, 512); x.drawImage(mark, 150, 512 + (512 - h) / 2 - 8, w, h); x.fillRect(0, 0, 84, 512); x.fillRect(994, 0, 30, 512); done(c) }
-  mark.src = m('logo-light.png')
+  mark.src = art('logo-light')
 }
 export function tube(cv: HTMLCanvasElement) {
   const gl = cv.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true }); if (!gl) return null
