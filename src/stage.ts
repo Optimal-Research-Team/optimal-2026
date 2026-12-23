@@ -3,7 +3,7 @@
 
 export const enum K { Still, Pool, Lake, Reveal, Liquid, Fog, Film, Colour, Drops }
 
-export type Pic = { url?: string; video?: string; draw?: HTMLCanvasElement; frames?: (i: number) => string; count?: number }
+export type Pic = { url?: string; video?: string; draw?: HTMLCanvasElement; frames?: (i: number) => string; count?: number; /** lay the next frame over this one between steps */ smooth?: boolean }
 export interface Place {
   kind: K
   t0?: Pic; t1?: Pic; t2?: Pic
@@ -65,7 +65,10 @@ vec3 place(int k, sampler2D t0, sampler2D t1, sampler2D t2, vec4 f, vec4 p, vec3
     vec3 r = rings(q, 1.);
     vec2 sw = vec2(noise(q*5.+uT*.22)-.5, noise(q*5.-uT*.19+9.)-.5);
     vec2 d = r.xy*.020 + sw*.012;
-    vec3 col = texture(t0, t+d*f.xy).rgb; col *= 1.+r.z*.55;
+    float wet = 1.;
+    if(p.y>.5){ wet = 1.-texture(t1,t).r; d = (d+sw*.010)*wet; wet *= 1.-texture(t1,t+d*f.xy).r; d *= wet; }                 // whoever floats here lies still; only the water moves
+    vec3 col = texture(t0, t+d*f.xy).rgb; col *= 1.+r.z*.55*wet;
+    if(p.y>.5){ float n = noise(q*7.+vec2(uT*.16,-uT*.11)), g = noise(q*13.-vec2(uT*.13,uT*.19)); col += wet*pow(1.-abs(n-g),14.)*vec3(.030,.052,.034); }   // light wandering over it
     if(p.x>0.){ vec2 dt = r.xy*.034 + sw*.010; float sh = texture(t1, uv+dt-vec2(.010,.014)).a, w = texture(t1, uv+dt).a;
       col *= 1.-sh*.42*p.x*(1.-w); col = mix(col, vec3(1.,.988,.968)*(1.+r.z*.35), w*p.x*.97); }
     return col; }
@@ -84,7 +87,7 @@ vec3 place(int k, sampler2D t0, sampler2D t1, sampler2D t2, vec4 f, vec4 p, vec3
     float m = smoothstep(-.0022,.0022, t.y-s); vec3 r = rings(q,1.);
     return mix(texture(t0,t).rgb, texture(t1,t+r.xy*.01*m).rgb, m); }
   // k==5: a fogged window onto the lake
-  float r = texture(t2, uv).r;
+  float r = max(texture(t2, uv).r, p.x*(1.05-.35*noise(q*4.)*(1.-p.x)));
   float g = noise(q*190.)*.5 + noise(q*90.)*.5;
   float clear = smoothstep(.30,.62, r+(g-.5)*.22*step(.02,r));
   float bead = 0.; vec2 fr = vec2(0.), off = vec2(0.);
@@ -137,7 +140,7 @@ class Tex {
       }
     }
   }
-  vid?: HTMLVideoElement
+  vid?: HTMLVideoElement; private mixer?: HTMLCanvasElement
   private fill() {                                 // every fourth frame first, so a drag works long before the last one lands
     const n = this.imgs!.length, order: number[] = []
     for (const s of [4, 2, 1]) for (let i = 0; i < n; i += s) if (!order.includes(i)) order.push(i)
@@ -156,7 +159,15 @@ class Tex {
     let k = Math.max(0, Math.min(this.imgs.length - 1, Math.round(i)))
     const ok = (j: number) => this.imgs![j]?.src && this.imgs![j].complete && this.imgs![j].naturalWidth > 0
     if (!ok(k)) { let d = 1; while (d < this.imgs.length && !ok(k - d) && !ok(k + d)) d++; k = ok(k - d) ? k - d : ok(k + d) ? k + d : -1 }
-    if (k < 0 || k === this.at) return
+    if (k < 0) return
+    if (this.pic.smooth) {
+      const j = Math.max(0, Math.min(this.imgs.length - 1, i)), a = Math.floor(j), u = Math.round((j - a) * 16) / 16
+      if (ok(a) && ok(Math.min(a + 1, this.imgs.length - 1))) {
+        if (a + u === this.at) return; const im = this.imgs[a], c = this.mixer ??= Object.assign(document.createElement('canvas'), { width: im.naturalWidth, height: im.naturalHeight }), g = c.getContext('2d')!
+        g.globalAlpha = 1; g.drawImage(im, 0, 0); if (u) { g.globalAlpha = u; g.drawImage(this.imgs[a + 1], 0, 0) } this.at = a + u; this.el = c; this.w = c.width; this.h = c.height; this.dirty = true; return
+      }
+    }
+    if (k === this.at) return
     this.at = k; this.el = this.imgs[k]; this.w = this.imgs[k].naturalWidth; this.h = this.imgs[k].naturalHeight; this.dirty = true
   }
   bind(unit: number) {

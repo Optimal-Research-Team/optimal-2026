@@ -23,9 +23,9 @@ export async function film(cv: HTMLCanvasElement, W: number, H: number, word: HT
   const run = (pl: Place, n: number, z0 = 1, z1 = 1, rate = 1) => (l: number) => { pl.frame = cl(Math.round(l * FPS * rate), 0, n - 1); pl.zoom = mix(z0, z1, cl(l / 1.7)) }
   const drop: Place = { kind: 6, t0: seq('drop', 92) }, year: Place = { kind: 1, t0: { url: A(`m/drop-${k}-water.jpg`) }, t1: { draw: water }, p: [0, 0, 0, 0], zoom: 1.02 }
   const door: Place = { kind: 0, t0: pic('lounge') }, hills: Place = { kind: 3, t0: pic('hillspale'), t1: pic('hills'), p: [0, 0, 0, 0], cy: 1 }
-  const stones: Place = { kind: 6, t0: seq('stones', 54) }, dusk: Place = { kind: 6, t0: seq('dusk', 54) }, rise: Place = { kind: 6, t0: seq('rise', 72) }, float: Place = { kind: 6, t0: seq('float', 54) }
-  const mini: Place = { kind: 6, t0: seq('m/iso', 54, 'webp'), contain: true, zoom: tall ? 1.5 : 1.06, at: [.5, .5] }
-  const climb: Place = { kind: 4, t0: pic('climb0'), t1: pic('climb1'), p: [0, 0, 0, 0] }, tree: Place = { kind: 6, t0: { frames: i => A(`m/tree/${k}${i}.webp`), count: tall ? 43 : 41 }, cx: tall ? .5 : 1 }
+  const scan: Place = { kind: 2, t0: pic('scan'), t1: pic('scan-mask'), p: [0, 0, 0, 0], cx: tall ? .46 : 1, cy: 1 }, runner: Place = { kind: 6, t0: seq('run', 40), cy: 1 }, dusk: Place = { kind: 6, t0: seq('dusk', 54) }, rise: Place = { kind: 6, t0: seq('rise', 72) }, float: Place = { kind: 1, t0: pic('float'), t1: pic('float-mask'), p: [0, 1, 0, 0] }
+  const mini: Place = { kind: 6, t0: seq('mini', 44), contain: true, zoom: tall ? 1.12 : 1.0, at: [.5, .5] }
+  const climb: Place = { kind: 4, t0: pic('climb0'), t1: pic('climb1'), p: [0, 0, 0, 0] }, rings: Place = { kind: 6, t0: { ...seq('m/rings', 41, 'webp'), smooth: true }, frame: 1, contain: true, zoom: tall ? 1.02 : .92, at: [.5, .5] }
   const pile: Place = { kind: 8, t0: pic('plaster'), t1: { url: A('m/drops.webp') }, p: [0, 0, 0, 0] }
   const b = (bar: number, pulse = 0) => HIT + bar * BAR + pulse * P
   const S: Shot[] = [
@@ -33,13 +33,14 @@ export async function film(cv: HTMLCanvasElement, W: number, H: number, word: HT
     { at: HIT, pl: year, x: .507, y: tall ? .512 : .52, D: .85, go: l => { year.p![0] = io((l - .12) / 1.0); year.zoom = mix(1.10, 1.0, out(l / 3)) } },
     { at: b(1), pl: door, x: .5, y: .60, go: l => { door.zoom = mix(1.0, 1.17, io(cl(l / 1.9) * .5 + .1) * 1.6) } },
     { at: b(1, 4), pl: hills, x: .30, y: .72, go: l => { hills.p![0] = io((l - .10) / 1.05); hills.zoom = mix(1.12, 1.0, out(l / 1.9)) } },
-    { at: b(2), pl: stones, x: .5, y: .80, go: run(stones, 54, 1.0, 1.10) },
+    { at: b(2), pl: scan, x: tall ? .3 : .75, y: .60, go: l => { scan.zoom = mix(1.12, 1.0, out(l / 2)) } },
     { at: b(2, 4), pl: dusk, x: tall ? .62 : .76, y: .55, go: run(dusk, 54, 1.16, 1.02) },
-    { at: b(3), pl: mini, x: .5, y: .5, go: l => { mini.frame = Math.round(6 + l * FPS * .94) % 54 } },
+    { at: b(3), pl: mini, x: .5, y: .5, go: l => { mini.frame = cl(Math.round(l * FPS), 0, 43) } },
     { at: b(3, 4), pl: rise, x: .5, y: .82, go: run(rise, 72, 1.08, 1.0, 1.3) },
-    { at: b(4), pl: climb, x: tall ? .5 : .75, y: .75, D: .55, go: l => { climb.p![0] = out(l / .95) * .96; climb.p![1] = cl(1 - l) } },
-    { at: b(4, 3), pl: tree, x: .5, y: .5, D: .55, go: l => { tree.frame = Math.round(io(l / 1.05) * (tall ? 42 : 40)) } },
-    { at: b(4, 6), pl: float, x: tall ? .55 : .7, y: .55, D: .55, go: run(float, 54, 1.12, 1.0) },
+    { at: b(4), pl: climb, x: tall ? .5 : .75, y: .75, D: .5, go: l => { climb.p![0] = out(l / .8) * .96; climb.p![1] = cl(1 - l) } },
+    { at: b(4, 2), pl: runner, x: tall ? .55 : .68, y: .72, D: .5, go: run(runner, 40, 1.05, 1.0) },
+    { at: b(4, 4), pl: rings, x: .5, y: .5, D: .5, go: l => { rings.frame = mix(2, 40, io(l / 1.05)) } },
+    { at: b(4, 6), pl: float, x: tall ? .47 : .76, y: tall ? .68 : .40, D: .5, go: l => { float.zoom = mix(1.10, 1.0, out(l / 1.4)) } },
     { at: b(5), pl: pile, x: .5, y: .5, D: .6, go: () => {} },
   ]
 

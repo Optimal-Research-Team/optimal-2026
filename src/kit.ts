@@ -32,6 +32,7 @@ export function rubber(W: number, H: number) {
     cv, dab(x: number, y: number, r: number, a = .55) { const gr = g.createRadialGradient(x * s, y * s, 0, x * s, y * s, r * s); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(.55, `rgba(255,255,255,${a * .8})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x * s, y * s, r * s, 0, 7); g.fill() },
     line(x0: number, y0: number, x1: number, y1: number, r: number, a?: number) { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (r * .28))); for (let i = 1; i <= n; i++) this.dab(mix(x0, x1, i / n), mix(y0, y1, i / n), r, a) },
     spread(k: number) { g.globalAlpha = k; g.globalCompositeOperation = 'lighten'; g.drawImage(cv, -1.2, -1.0, cv.width + 2.4, cv.height + 2.4); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1 },
+    clear() { g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height) },
     amount() { const d = g.getImageData(0, 0, cv.width, cv.height).data; let n = 0, c = 0; for (let i = 0; i < d.length; i += 64) { n++; if (d[i] > 120) c++ } return c / n },
   }
 }
