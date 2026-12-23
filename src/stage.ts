@@ -203,7 +203,7 @@ export class Stage {
     ;['a0', 'a1', 'a2', 'b0', 'b1', 'b2'].forEach((n, i) => gl.uniform1i(this.u[n], i))
     const e = document.createElement('canvas'); e.width = e.height = 2; this.blank = new Tex(gl, { draw: e }, false)
     cv.addEventListener('webglcontextlost', ev => { ev.preventDefault(); this.ok = false; document.documentElement.classList.add('flat') })
-    this.size()
+    this.size(); new ResizeObserver(() => { if (cv.clientHeight && (Math.abs(cv.clientHeight - this.h) > 1 || Math.abs(innerWidth - this.w) > 1)) this.size() }).observe(cv)   // whenever its box changes, measure again
   }
   private key(p: Pic) { return p.video || p.url || p.frames?.(0) || '' }
   private drawn = new Map<HTMLCanvasElement, Tex>()

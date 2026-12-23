@@ -1,7 +1,3 @@
-import '@fontsource/castoro/latin-400.css'
-import '@fontsource/public-sans/latin-400.css'
-import '@fontsource/public-sans/latin-600.css'
-import './style.css'
 import { Stage, K, type Place } from './stage'
 import { slides } from './places'
 import { tall, calm, $, cl, type Ctx, type Live } from './kit'

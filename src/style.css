@@ -171,7 +171,7 @@ q.me{align-self:flex-end;background:var(--forest);color:var(--cream);border-radi
 @media (max-height:700px) and (max-width:600px){.glass .box{display:none}.s-marks .two h2{font-size:24vw}.books{bottom:calc(var(--bot) + 66px)}}
 @media (min-aspect-ratio:82/100){.s-marks .two h2{font-size:min(13vw,22.5vh)}.glass{aspect-ratio:9/15.6}.glass q{font-size:min(1.45vw,2.3vh)}.glass .box{font-size:min(1.15vw,1.85vh)}.roof #nav{color:var(--cream)}}
 .made{opacity:0;transition:opacity .22s linear}.here .made{opacity:1}
-@media (max-height:700px) and (max-width:600px){.phone{width:min(48vw,190px);margin-left:calc(min(48vw,190px)/-2);top:calc(var(--top) + 206px)}.glass{gap:5px;padding:14px 8px}.glass q{font-size:13px;padding:6px 9px}}
+@media (max-height:700px) and (max-width:600px){.phone{width:min(48vw,190px);margin-left:calc(min(48vw,190px)/-2);top:calc(var(--top) + 218px)}.glass{gap:5px;padding:14px 8px}.glass q{font-size:13px;padding:6px 9px}}
 @media (max-aspect-ratio:82/100) and (max-width:600px){.s-mini h2{font-size:clamp(40px,12.3vw,54px)}}
 @media (max-height:700px) and (max-width:600px){.ivwrap{top:calc(var(--top) + 172px);height:22.5vh}}
 @media (min-aspect-ratio:82/100){[data-at=blood] #logo img{opacity:0}[data-at=blood] #logo img+img{opacity:1}[data-at=blood] #sound{color:var(--cream)}}
