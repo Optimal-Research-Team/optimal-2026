@@ -18,7 +18,7 @@ export interface Ctx { stage: Stage | null; el: HTMLElement; place: Place; W: nu
 export interface Live {
   enter?(): void; leave?(): void; tick?(t: number, dt: number): void
   down?(x: number, y: number): void; drag?(dx: number, dy: number, x: number, y: number): void; up?(): void
-  move?(x: number, y: number): void; tap?(x: number, y: number): boolean; resize?(): void
+  move?(x: number, y: number): void; tap?(x: number, y: number): boolean; resize?(): void; /** a letter or number was pressed while nothing had the cursor */ letter?(): void
 }
 export interface Slide { id: string; month: string; dark?: boolean; nav?: string; top?: string; lens?: boolean; hint?: string; place: Place; html: string; live?(c: Ctx): Live }
 

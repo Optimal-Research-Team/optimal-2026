@@ -81,6 +81,10 @@ vec3 place(int k, sampler2D t0, sampler2D t1, sampler2D t2, vec4 f, vec4 p, vec3
     if(p.y>.5){ wet = 1.-texture(t1,t).r; d = (d+sw*.010)*wet; wet *= 1.-texture(t1,t+d*f.xy).r; d *= wet; }                 // whoever floats here lies still; only the water moves
     vec3 col = texture(t0, t+d*f.xy).rgb; col *= 1.+r.z*.55*wet;
     if(p.y>.5){ float n = noise(q*7.+vec2(uT*.16,-uT*.11)), g = noise(q*13.-vec2(uT*.13,uT*.19)); col += wet*pow(1.-abs(n-g),14.)*vec3(.030,.052,.034); }   // light wandering over it
+    if(p.w>0.){ float s = p.z, z = s*s; vec2 c = vec2(.5,p.w), dt = r.xy*(.026+.10*s) + sw*(.006+.13*s), u2 = c+(uv-c)*(1.+z*.42)+dt;   // words a visitor writes: they float, then go down; p.z is how deep, p.w how high up they lie
+      vec4 w = texture(t1,u2); if(s>0.) for(int i=0;i<6;i++){ float an = float(i)*1.0472; w += texture(t1,u2+vec2(cos(an)/uS,sin(an))*z*.016); } if(s>0.) w /= 7.;
+      float up = (1.-z)*p.x, sh = 0.; for(int i=0;i<8;i++){ float an = float(i)*.7854+.4; sh += texture(t1, u2-vec2(.004,.010)*(1.-s)+vec2(cos(an)/uS,sin(an))*(i%2==0?.010:.0045)).a; } col *= 1.-sh*.125*.46*up*(1.-w.a);
+      col = mix(col, mix(vec3(.62,.80,.86), min(w.rgb/max(w.a,.02),vec3(1.))*vec3(1.,.988,.968), 1.-s)*(1.+r.z*.35), w.a*up*.97); return col; }
     if(p.x>0.){ vec2 dt = r.xy*.034 + sw*.010; float sh = texture(t1, uv+dt-vec2(.010,.014)).a, w = texture(t1, uv+dt).a;
       col *= 1.-sh*.42*p.x*(1.-w); col = mix(col, vec3(1.,.988,.968)*(1.+r.z*.35), w*p.x*.97); }
     return col; }

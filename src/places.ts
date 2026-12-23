@@ -7,6 +7,7 @@ import { dash } from './dash'
 import { mens } from './mens'
 import { messages } from './laptop'
 import { flock } from './flock'
+import { wish, asking } from './wish'
 
 const site = 'https://www.beoptimal.ca'
 const serif = (px: number) => `400 ${px}px Castoro, Georgia, serif`
@@ -161,6 +162,8 @@ export const slides: Slide[] = [
 
   { id: 'labs', month: 'Later in 2027', lens: true, place: { kind: K.Still, t0: pic('tubes'), zoom: 1.06 }, hint: tall ? 'Hold to look closer' : '', html: say('And later, lab panels.', 'More answers from one visit.'),
     live(c) { let x = .5, to = .5, t = 0; return { tick(_, dt) { t += dt; x = toward(x, to + Math.sin(t * .5) * .25, dt, 3); c.place.cx = x; c.place.zoom = 1.06 + Math.sin(t * .35) * .02 }, drag(dx) { if (!tall) to = cl(to - dx / c.W, 0, 1) } } } },
+
+  ...(asking ? [wish] : []),
 
   { id: 'drops', month: '', place: { kind: K.Drops, t0: pic('plaster'), t1: { url: m('drops.webp') }, t2: { url: m('shade.webp') }, p: [0, 0, 0, .7] }, hint: 'Drag to throw them', html: say('Every last drop.', matchMedia('(hover: hover) and (pointer: fine)').matches ? 'Click one to go back in.' : 'Tap one to go back in.') + `<output class="name" aria-hidden="true"></output><ul class="again-list">${IN.map(([, n]) => `<li><button type="button">${n}</button></li>`).join('')}</ul>`,
     live(c) {

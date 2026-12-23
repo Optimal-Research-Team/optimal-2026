@@ -65,7 +65,7 @@ function pace(raw: number) { if (!stage || (warm += raw) < 2.5 || raw > .2) retu
 /** the water lens: carried by the cursor, or by a finger where a page asks for it */
 const lens = { x: 0, y: 0, tx: 0, ty: 0, on: 0, to: 0, vx: 0, vy: 0 }
 function carry(dt: number) {
-  if (!stage) return; const l = lens, s = slides[i], ok = fine ? !['start', 'members', 'messages', 'inbody', 'door', 'guides', 'mini', 'drops', 'dash', 'mens', 'thanks'].includes(s.id) : !!s.lens && !!p?.far
+  if (!stage) return; const l = lens, s = slides[i], ok = fine ? !['start', 'members', 'messages', 'inbody', 'door', 'guides', 'mini', 'drops', 'dash', 'mens', 'wish', 'thanks'].includes(s.id) : !!s.lens && !!p?.far
   l.on += ((ok && l.to && !moving ? 1 : 0) - l.on) * (1 - Math.exp(-dt * 7)); const k = 1 - Math.exp(-dt * (fine ? 9 : 16)), ox = l.x, oy = l.y; l.x += (l.tx - l.x) * k; l.y += (l.ty - l.y) * k
   const f = 1 - Math.exp(-dt * 12); l.vx += ((l.x - ox) / Math.max(dt, .004) - l.vx) * f; l.vy += ((l.y - oy) / Math.max(dt, .004) - l.vy) * f; const v = Math.hypot(l.vx, l.vy)
   stage.lens = [l.x, l.y, fine ? Math.min(W, H) * .085 : W * .23, l.on < .004 ? 0 : l.on]; stage.lv = v > 1 ? [l.vx / v, l.vy / v, Math.min(.38, v / 4200)] : [1, 0, 0]
@@ -78,9 +78,9 @@ function frame(ms: number) {
 }
 
 // ---- tap goes on, drag plays ----
-let p: null | { x: number; y: number; lx: number; ly: number; t: number; far: boolean; id: number } = null
-const button = (e: Event) => (e.target as Element).closest?.('a,button')
-main.addEventListener('pointerdown', e => { if (button(e) || !e.isPrimary || e.button) return; p = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), far: false, id: e.pointerId }; try { main.setPointerCapture(e.pointerId) } catch { /* fine */ } })
+let p: null | { x: number; y: number; lx: number; ly: number; t: number; far: boolean; id: number; wrote: boolean } = null
+const button = (e: Event) => (e.target as Element).closest?.('a,button,textarea,input')
+main.addEventListener('pointerdown', e => { if (button(e) || !e.isPrimary || e.button) return; p = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), far: false, id: e.pointerId, wrote: !!field(document.activeElement) }; try { main.setPointerCapture(e.pointerId) } catch { /* fine */ } })
 main.addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') aim(e.clientX, e.clientY, !button(e))
   if (!p) { if (e.pointerType === 'mouse') live[i]?.move?.(e.clientX, e.clientY); return }
@@ -90,16 +90,21 @@ main.addEventListener('pointermove', e => {
 })
 // holding still counts as playing too
 setInterval(() => { if (p && !p.far && performance.now() - p.t > 320) { p.far = true; if (!fine) aim(p.x, p.y - W * .30, true); root.classList.add('drag'); live[i]?.down?.(p.x, p.y) } }, 80)
-const lift = (e: PointerEvent) => { if (!p || e.pointerId !== p.id) return; const q = p; p = null; root.classList.remove('drag'); if (!fine) lens.to = 0; if (q.far) { live[i]?.up?.(); return } if (e.type === 'pointercancel') return; step(q.x < W * .3 && i > 0 ? -1 : 1, q.x, q.y) }
+const lift = (e: PointerEvent) => { if (!p || e.pointerId !== p.id) return; const q = p; p = null; root.classList.remove('drag'); if (!fine) lens.to = 0; if (q.far) { live[i]?.up?.(); return } if (e.type === 'pointercancel') return
+  if (q.wrote) { (document.activeElement as HTMLElement | null)?.blur(); return }   // a tap beside the writing puts the keyboard away; it does not turn the page
+  step(q.x < W * .3 && i > 0 ? -1 : 1, q.x, q.y) }
 main.addEventListener('pointerup', lift); main.addEventListener('pointercancel', lift)
 /** `arrow`: from the arrows or the keyboard. Those only ever turn the page; they never touch what lies on it. */
 function step(d: number, x?: number, y?: number, arrow = false) { if (ret >= 0 && i !== ret) { const r = ret; ret = -1; plink(); go(r, x, y); return } ret = -1; if (d > 0 && !moving && live[i]?.tap?.(arrow ? NaN : x ?? W / 2, arrow ? NaN : y ?? H / 2)) return; if (i + d < 0 || i + d >= slides.length) return; plink(); go(i + d, x, y) }
 fwd.onclick = () => { const r = fwd.getBoundingClientRect(); step(1, r.left + r.width / 2, r.top + r.height / 2, true) }
 back.onclick = () => { const r = back.getBoundingClientRect(); step(-1, r.left + r.width / 2, r.top + r.height / 2) }
-addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const inBtn = (e.target as Element).closest?.('a,button'); if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !inBtn)) { e.preventDefault(); step(1, undefined, undefined, true) } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1) } })
+const field = (t: EventTarget | null) => (t as Element | null)?.closest?.('textarea,input') as HTMLTextAreaElement | HTMLInputElement | null
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return; const f = field(e.target); if (f && (f.value || !['ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp', ' '].includes(e.key))) return   // someone is writing
+  if (e.key.length === 1 && e.key !== ' ') live[i]?.letter?.(); const inBtn = (e.target as Element).closest?.('a,button'); if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !inBtn)) { e.preventDefault(); step(1, undefined, undefined, true) } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1) } })
 let wt = 0, wa = 0; addEventListener('wheel', e => { const n = performance.now(); if (n - wt > 260) wa = 0; wt = n; if (wa < 0) return; wa += Math.abs(e.deltaY); if (wa > 60) { wa = -1; step(e.deltaY > 0 ? 1 : -1, undefined, undefined, true) } }, { passive: true })
 snd.onclick = () => { const on = snd.getAttribute('aria-pressed') !== 'true'; snd.setAttribute('aria-pressed', String(on)); snd.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on'); sound(on); if (on) plink(2) }
-let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(() => { if (innerWidth / innerHeight < .82 !== tall || Math.abs(innerWidth - W) > 60) { location.reload(); return } W = innerWidth; H = innerHeight; stage?.size(); live[i]?.resize?.() }, 180) })
+let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(() => { if (field(document.activeElement) && innerWidth === W) return   // only the keyboard coming up
+  if (innerWidth / innerHeight < .82 !== tall || Math.abs(innerWidth - W) > 60) { location.reload(); return } W = innerWidth; H = innerHeight; stage?.size(); live[i]?.resize?.() }, 180) })
 
 document.addEventListener('pointerleave', () => { lens.to = 0 })
 
