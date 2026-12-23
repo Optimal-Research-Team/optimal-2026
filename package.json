@@ -1,0 +1,20 @@
+{
+  "name": "optimal-2026",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Optimal's 2026 as an interactive story: one full-screen place for each thing that was new, then January 2027.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5287 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5288 --strictPort"
+  },
+  "dependencies": {
+    "@fontsource/castoro": "5.3.0",
+    "@fontsource/public-sans": "5.3.0"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3",
+    "vite": "5.4.10"
+  }
+}

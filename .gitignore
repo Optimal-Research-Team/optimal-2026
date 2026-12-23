@@ -1,0 +1,9 @@
+node_modules
+dist
+.DS_Store
+*.log
+.env*
+film/renders
+film/node_modules
+film/.hyperframes
+film/snapshots

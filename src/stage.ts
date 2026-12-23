@@ -1,0 +1,209 @@
+/* One full-screen WebGL picture. It shows a "place", and when the story moves on a stone lands in the water where you
+   tapped and the next place opens inside the ring. Everything that is read (words, links) stays in the DOM above it. */
+
+export const enum K { Still, Pool, Lake, Reveal, Liquid, Fog, Film, Colour }
+
+export type Pic = { url?: string; video?: string; draw?: HTMLCanvasElement; frames?: (i: number) => string; count?: number }
+export interface Place {
+  kind: K
+  t0?: Pic; t1?: Pic; t2?: Pic
+  cx?: number; cy?: number; zoom?: number; contain?: boolean; at?: [number, number]   // contain: where the middle of the picture stands on screen
+  colour?: [number, number, number]
+  p?: [number, number, number, number]
+  frame?: number
+  overlay?: boolean            // t1 is drawn in screen space (words lying in the water)
+}
+
+const VERT = `#version 300 es
+in vec2 a; out vec2 v; void main(){ v = vec2(a.x*.5+.5, .5-a.y*.5); gl_Position = vec4(a,0.,1.); }`
+
+const FRAG = `#version 300 es
+precision highp float; precision highp int;
+in vec2 v; out vec4 o;
+uniform float uS, uT, uR; uniform vec2 uC; uniform vec4 uD[8];
+uniform int kA, kB; uniform vec4 fA, fB, pA, pB; uniform vec3 cA, cB;
+uniform sampler2D a0, a1, a2, b0, b1, b2;
+
+float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
+
+// rings from every stone still travelling: xy = push, z = slope toward the light
+vec3 rings(vec2 q, float sq){
+  vec3 s = vec3(0.);
+  for(int i=0;i<8;i++){ float age = uT-uD[i].z; if(uD[i].w<=0. || age<0. || age>4.5) continue;
+    vec2 d = (q-uD[i].xy)*vec2(1., sq); float l = length(d)+1e-4, e = l-age*.36;
+    float w = sin(e*78.)*exp(-abs(e)*(e>0.?46.:13.))*exp(-age*1.05)*uD[i].w*smoothstep(0.,.05,l);
+    s.xy += d/l*w; s.z += w*dot(d/l, vec2(-.6,-.8)); }
+  return s; }
+
+vec3 place(int k, sampler2D t0, sampler2D t1, sampler2D t2, vec4 f, vec4 p, vec3 c, vec2 uv, vec2 q){
+  vec2 t = uv*f.xy+f.zw;
+  if(k==7) return c - (noise(q*420.)-.5)*.012;
+  if(k==0 || k==6) return texture(t0, t).rgb;
+  if(k==1){                                        // looking straight down into water
+    vec3 r = rings(q, 1.);
+    vec2 sw = vec2(noise(q*5.+uT*.22)-.5, noise(q*5.-uT*.19+9.)-.5);
+    vec2 d = r.xy*.020 + sw*.012;
+    vec3 col = texture(t0, t+d*f.xy).rgb; col *= 1.+r.z*.55;
+    if(p.x>0.){ vec2 dt = r.xy*.034 + sw*.010; float sh = texture(t1, uv+dt-vec2(.010,.014)).a, w = texture(t1, uv+dt).a;
+      col *= 1.-sh*.42*p.x*(1.-w); col = mix(col, vec3(1.,.988,.968)*(1.+r.z*.35), w*p.x*.97); }
+    return col; }
+  if(k==2){                                        // standing at the shore
+    float m = texture(t1, t).r; vec3 r = rings(q, 3.4)*m;
+    float y = max(t.y-.45, 0.); vec2 d = r.xy*vec2(.012,.030);
+    d += m*vec2(sin(t.y*(260.-y*170.)+uT*1.5)*.0011 + (noise(vec2(q.x*7., q.y*46.+uT*.6))-.5)*.0052, (noise(vec2(q.x*9.+uT*.3, q.y*60.-uT*.7))-.5)*.0036);
+    vec3 col = texture(t0, t+d).rgb*(1.+r.z*.4);
+    vec3 eve = col*mix(vec3(1.), vec3(.93,.74,.74), smoothstep(0.,1.,p.x)); return mix(col, eve, p.x); }
+  if(k==3){                                        // rub the colour back in
+    float r = texture(t2, uv).r; float n = noise(q*9.)*.45+noise(q*31.)*.33+noise(q*96.)*.22;
+    float m = smoothstep(.34,.66, r+(n-.5)*1.05*(1.-r)*smoothstep(.0,.12,r)+p.x*1.4-(1.-uv.y)*.001);
+    vec3 a = texture(t0,t).rgb, b = texture(t1,t).rgb; float e = m*(1.-m)*4.; return mix(a,b,m)*(1.-e*.10); }
+  if(k==4){                                        // liquid climbing behind glass
+    float s = 1.-p.x + (sin(q.x*9.+uT*1.7)*.006 + sin(q.x*17.-uT*2.3)*.0035)*(1.+p.y*5.);
+    float m = smoothstep(-.0022,.0022, t.y-s); vec3 r = rings(q,1.);
+    return mix(texture(t0,t).rgb, texture(t1,t+r.xy*.01*m).rgb, m); }
+  // k==5: a fogged window onto the lake
+  float r = texture(t2, uv).r;
+  float g = noise(q*190.)*.5 + noise(q*90.)*.5;
+  float clear = smoothstep(.30,.62, r+(g-.5)*.22*step(.02,r));
+  float bead = 0.; vec2 fr = vec2(0.), off = vec2(0.);
+  for(int j=0;j<2;j++){ float sc = j==0 ? 62. : 27.; vec2 cell = q*mat2(.83,-.56,.56,.83)*sc; vec2 id = floor(cell), g2 = fract(cell)-.5; float rd = h21(id+float(j)*17.); vec2 o2 = (vec2(h21(id+3.),h21(id+7.))-.5)*.72;
+    float b = smoothstep(.17*rd+.03, .02, length(g2-o2))*step(j==0?.50:.80,rd)*(1.-clear); if(b>bead){ bead=b; fr=g2; off=o2*2.; } }
+  vec3 sharp = texture(t0, t + (fr-off*.5)*bead*.05).rgb;
+  vec3 mist = textureLod(t0, t+(g-.5)*.006, 5.2).rgb; mist = mix(mist, vec3(.90,.915,.92), .50+.10*noise(q*3.))+(g-.5)*.022;
+  float edge = clear*(1.-clear)*4.;
+  return mix(mix(mist, sharp, clear), sharp*1.02, bead*.55) - edge*.05; }
+
+void main(){
+  vec2 q = v*vec2(uS,1.); vec2 uv = v; float m = 1., spec = 0.;
+  if(uR>=0.){
+    vec2 d = q-uC; float l = length(d)+1e-4; vec2 n = d/l;
+    float wob = (noise(n*3.+uT*.8)-.5)*.030*smoothstep(0.,.3,uR);
+    float e = uR+wob-l, w = sin(e*44.)*exp(-abs(e)*(e<0.?22.:7.5));
+    vec2 push = n*w*.034*smoothstep(0.,.04,l); uv -= push/vec2(uS,1.); q -= push;
+    m = smoothstep(-.004,.004,e); spec = w*dot(n,vec2(-.55,-.83)); }
+  uv = clamp(uv, 0., 1.); vec3 col;
+  if(m<=0.) col = place(kA,a0,a1,a2,fA,pA,cA,uv,q);
+  else if(m>=1.) col = place(kB,b0,b1,b2,fB,pB,cB,uv,q);
+  else col = mix(place(kA,a0,a1,a2,fA,pA,cA,uv,q), place(kB,b0,b1,b2,fB,pB,cB,uv,q), m);
+  col *= 1.+spec*.22; col += max(spec,0.)*.05;
+  o = vec4(col,1.); }`
+
+class Tex {
+  t: WebGLTexture; w = 1; h = 1; ready = false; el?: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement; used = 0
+  imgs?: HTMLImageElement[]; at = -1; dirty = true; waiters: (() => void)[] = []
+  constructor(private gl: WebGL2RenderingContext, public pic: Pic, private mip: boolean) {
+    this.t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.t)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([232, 237, 226, 0]))
+    for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v)
+    if (pic.draw) { this.el = pic.draw; this.ready = true; this.w = pic.draw.width; this.h = pic.draw.height }
+    else if (pic.frames) {
+      this.imgs = Array.from({ length: pic.count! }, (_, i) => { const im = new Image(); im.decoding = 'async'; im.dataset.src = pic.frames!(i); return im })
+      this.imgs[0].onload = () => this.go(this.imgs![0]); this.imgs[0].src = this.imgs[0].dataset.src!
+      this.fill()
+    } else {
+      const im = new Image(); im.decoding = 'async'; im.onload = () => { if (!pic.video || !this.ready) this.go(im) }; im.onerror = () => this.done()
+      if (pic.url) im.src = pic.url
+      if (pic.video) {
+        const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous'
+        v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.src = pic.video; this.vid = v
+      }
+    }
+  }
+  vid?: HTMLVideoElement
+  private fill() {                                 // every fourth frame first, so a drag works long before the last one lands
+    const n = this.imgs!.length, order: number[] = []
+    for (const s of [4, 2, 1]) for (let i = 0; i < n; i += s) if (!order.includes(i)) order.push(i)
+    let k = 1; const next = () => { const i = order[k++]; if (i === undefined) return; const im = this.imgs![i]; im.onload = im.onerror = next; im.src = im.dataset.src! }
+    for (let j = 0; j < 5; j++) next()
+  }
+  private go(el: HTMLImageElement) { this.el = el; this.w = el.naturalWidth; this.h = el.naturalHeight; this.dirty = true; this.done() }
+  private done() { this.ready = true; this.waiters.splice(0).forEach(f => f()) }
+  whenReady() { return this.ready ? Promise.resolve() : new Promise<void>(r => this.waiters.push(r)) }
+  play(on: boolean) { const v = this.vid; if (!v) return; if (on) v.play().catch(() => {}); else v.pause() }
+  /** how much of a film has arrived, 0 to 1, and which frame is really showing */
+  get here() { return this.imgs ? this.imgs.filter(e => e?.src && e.complete && e.naturalWidth > 0).length / this.imgs.length : 1 }
+  get showing() { return this.at }
+  frame(i: number) {
+    if (!this.imgs) return
+    let k = Math.max(0, Math.min(this.imgs.length - 1, Math.round(i)))
+    const ok = (j: number) => this.imgs![j]?.src && this.imgs![j].complete && this.imgs![j].naturalWidth > 0
+    if (!ok(k)) { let d = 1; while (d < this.imgs.length && !ok(k - d) && !ok(k + d)) d++; k = ok(k - d) ? k - d : ok(k + d) ? k + d : -1 }
+    if (k < 0 || k === this.at) return
+    this.at = k; this.el = this.imgs[k]; this.w = this.imgs[k].naturalWidth; this.h = this.imgs[k].naturalHeight; this.dirty = true
+  }
+  bind(unit: number) {
+    const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, this.t)
+    const v = this.vid
+    if (v && v.readyState >= 2 && v.currentTime > 0) { this.w = v.videoWidth; this.h = v.videoHeight; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); return }
+    if (this.dirty && this.el) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.el as TexImageSource); this.dirty = false
+      if (this.mip) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D) }
+    }
+  }
+  free() { this.gl.deleteTexture(this.t); if (this.vid) { this.vid.pause(); this.vid.removeAttribute('src'); this.vid.load() } this.imgs?.forEach(i => { i.onload = i.onerror = null; i.removeAttribute('src') }) }
+}
+
+export class Stage {
+  gl: WebGL2RenderingContext; ok = true
+  private u: Record<string, WebGLUniformLocation | null> = {}
+  private tex = new Map<string, Tex>(); private blank: Tex
+  private drops = new Float32Array(32); private di = 0
+  a: Place; b: Place; r = -1; c: [number, number] = [0, 0]; t = 0; w = 1; h = 1
+  constructor(public cv: HTMLCanvasElement, first: Place) {
+    const gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false })
+    if (!gl) throw new Error('no webgl2')
+    this.gl = gl; this.a = this.b = first
+    const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader'); return s }
+    const p = gl.createProgram()!; gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(p)
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'link')
+    gl.useProgram(p)
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+    const l = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0)
+    for (const n of ['uS', 'uT', 'uR', 'uC', 'uD', 'kA', 'kB', 'fA', 'fB', 'pA', 'pB', 'cA', 'cB', 'a0', 'a1', 'a2', 'b0', 'b1', 'b2']) this.u[n] = gl.getUniformLocation(p, n)
+    ;['a0', 'a1', 'a2', 'b0', 'b1', 'b2'].forEach((n, i) => gl.uniform1i(this.u[n], i))
+    const e = document.createElement('canvas'); e.width = e.height = 2; this.blank = new Tex(gl, { draw: e }, false)
+    cv.addEventListener('webglcontextlost', ev => { ev.preventDefault(); this.ok = false; document.documentElement.classList.add('flat') })
+    this.size()
+  }
+  private key(p: Pic) { return p.video || p.url || p.frames?.(0) || '' }
+  private drawn = new Map<HTMLCanvasElement, Tex>()
+  tx(p: Pic | undefined, mip = false): Tex {
+    if (!p) return this.blank
+    if (p.draw) { let t = this.drawn.get(p.draw); if (!t) this.drawn.set(p.draw, t = new Tex(this.gl, p, false)); return t }
+    const k = this.key(p); let t = this.tex.get(k); if (!t) this.tex.set(k, t = new Tex(this.gl, p, mip)); t.used = performance.now(); return t
+  }
+  touch(cv: HTMLCanvasElement) { const t = this.drawn.get(cv); if (t) t.dirty = true }
+  load(pl: Place) { return Promise.all([pl.t0, pl.t1].filter(Boolean).map((p, i) => this.tx(p, pl.kind === K.Fog && i === 0).whenReady())) }
+  play(pl: Place, on: boolean) { if (pl.t0?.video) this.tx(pl.t0).play(on) }
+  video(pl: Place) { return pl.t0?.video ? this.tx(pl.t0).vid : undefined }
+  /** let go of pictures that are far from where the reader is */
+  film(p: Place) { const t = this.tx(p.t0, p.kind === K.Fog); return { here: t.here, showing: t.showing } }
+  prune(keep: Place[]) { const ks = new Set(keep.flatMap(p => [p.t0, p.t1]).filter(Boolean).map(p => this.key(p!))); for (const [k, t] of this.tex) if (!ks.has(k)) { t.free(); this.tex.delete(k) } }
+  size() {
+    const w = innerWidth, h = this.cv.clientHeight || innerHeight; let d = Math.min(devicePixelRatio || 1, 2); d = Math.min(d, Math.sqrt(2.6e6 / (w * h)))
+    this.w = w; this.h = h; this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); this.gl.viewport(0, 0, this.cv.width, this.cv.height)
+  }
+  drop(x: number, y: number, k = 1) { this.drops.set([x / this.h, y / this.h, this.t, k], this.di * 4); this.di = (this.di + 1) % 8 }
+  private fit(p: Place, t: Tex): [number, number, number, number] {
+    const S = this.w / this.h, T = t.w / t.h, z = p.zoom ?? 1; let x = 1, y = 1
+    if (p.contain ? S < T : S > T) y = T / S; else x = S / T
+    x /= z; y /= z; if (p.at) return [x, y, .5 - p.at[0] * x, .5 - p.at[1] * y]; return [x, y, (1 - x) * (p.cx ?? .5), (1 - y) * (p.cy ?? .5)]
+  }
+  /** where a point of the picture (0..1) sits on screen, in px */
+  at(p: Place, u: number, v: number) { const f = this.fit(p, this.tx(p.t0)); return [(u - f[2]) / f[0] * this.w, (v - f[3]) / f[1] * this.h] as const }
+  /** size of the picture on screen, in px */
+  span(p: Place) { const f = this.fit(p, this.tx(p.t0)); return [this.w / f[0], this.h / f[1]] as const }
+  render(t: number) {
+    if (!this.ok) return
+    this.t = t; const gl = this.gl, u = this.u
+    gl.uniform1f(u.uS, this.w / this.h); gl.uniform1f(u.uT, t); gl.uniform1f(u.uR, this.r); gl.uniform2f(u.uC, this.c[0] / this.h, this.c[1] / this.h); gl.uniform4fv(u.uD, this.drops)
+    ;([[this.a, 'A', 0], [this.b, 'B', 3]] as const).forEach(([p, s, o]) => {
+      const t0 = this.tx(p.t0, p.kind === K.Fog); if (p.t0?.frames) t0.frame(p.frame ?? 0)
+      t0.bind(o); this.tx(p.t1).bind(o + 1); this.tx(p.t2).bind(o + 2)
+      gl.uniform1i(u['k' + s], p.kind); gl.uniform4fv(u['f' + s], this.fit(p, t0)); gl.uniform4fv(u['p' + s], p.p ?? [0, 0, 0, 0]); gl.uniform3fv(u['c' + s], p.colour ?? [1, .988, .968])
+    })
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+  }
+}
