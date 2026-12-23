@@ -1,6 +1,8 @@
 import { K, type Place } from './stage'
 import { tall, calm, m, pic, film, cl, mix, ease, io, toward, $, sheet, rubber, type Slide, type Ctx, type Live } from './kit'
 import { Dots } from './dots'
+import { Beads } from './beads'
+import { stepIn } from './inside'
 import { makeCard } from './card'
 
 const site = 'https://www.beoptimal.ca'
@@ -19,6 +21,9 @@ const mine = water((g, W, H) => { if (!phrase) return; let s = tall ? W * .175 :
 
 /** something that runs by itself until a finger takes over */
 const auto = (c: { t: number; mine: boolean }, dt: number) => { if (!c.mine) c.t += dt; return c.t }
+
+/** the places that have a drop of their own, in the order they sit on the sheet of pictures */
+const IN: [string, string][] = [['members', '700+ members'], ['messages', 'Secure messages'], ['menopause', 'Menopause program'], ['inbody', 'InBody 580'], ['door', 'Our own front door'], ['core', 'The yearly evaluation'], ['hbot', 'Hyperbaric oxygen'], ['guides', 'Two free books'], ['cycle', 'Cycle & Hormone Care'], ['iron', 'IV iron'], ['steps', 'More steps'], ['mini', 'The clinic in miniature'], ['trt', 'Testosterone therapy'], ['vo2', 'VO\u2082 max'], ['run', 'The AI treadmill'], ['iv', 'Wellness IVs'], ['dash', 'Longevity dashboard'], ['labs', 'Lab panels']]
 
 const P = {
   drop: { kind: K.Still, t0: pic('drop', true) } as Place,
@@ -57,7 +62,7 @@ export const slides: Slide[] = [
   { id: 'menopause', month: 'March', place: { kind: K.Fog, t0: pic('dawn'), p: [0, 0, 0, 0], zoom: tall ? 1.12 : 1.3, cy: 0 }, hint: 'Wipe the glass', html: say('Menopause got a program of its own.', 'Care for perimenopause and menopause.'),
     live(c) { const r = rubber(c.W, c.H); c.place.t2 = { draw: r.cv }; const s = { t: 0, mine: false }; let px = 0, py = 0; const R = Math.min(c.W, c.H) * .17
       const path = (t: number) => { const k = cl((t - .9) / 3.0); return [c.W * (-.04 + 1.08 * (.5 - .5 * Math.cos(k * 12.57))), c.H * mix(tall ? .47 : .50, tall ? .84 : .80, k)] as const }
-      return { enter() { s.t = 0; s.mine = false; [px, py] = path(0) }, tick(_, dt) { const t = auto(s, dt); if (!s.mine && t > .9 && t < 3.95) { const [x, y] = path(t); r.line(px, py, x, y, R * (tall ? 1.45 : 1.9), .34); px = x; py = y; c.stage?.touch(r.cv) } }, down(x, y) { s.mine = true; px = x; py = y; r.dab(x, y, R); c.stage?.touch(r.cv) }, drag(_x, _y, x, y) { r.line(px, py, x, y, R); px = x; py = y; c.stage?.touch(r.cv) } } } },
+      return { enter() { s.t = 0; s.mine = false; [px, py] = path(0) }, tick(_, dt) { const t = auto(s, dt); if (!s.mine && t > .9 && t < 3.95) { const [x, y] = path(t); r.line(px, py, x, y, R * (tall ? 1.45 : 1.9), .34); px = x; py = y; c.stage?.touch(r.cv) } if (t > 3) c.hush() }, down(x, y) { s.mine = true; px = x; py = y; r.dab(x, y, R); c.stage?.touch(r.cv) }, drag(_x, _y, x, y) { r.line(px, py, x, y, R); px = x; py = y; c.stage?.touch(r.cv) } } } },
 
   { id: 'inbody', nav: '', month: 'March', place: P.cream(), hint: 'Slide across the colours', html: say('What are you made of?', 'The InBody 580 answers in about 30 seconds.') + `<div class="bands" data-w>${['water', 'protein', 'minerals', 'fat'].map(n => `<div class="band" style="background-image:url(${m(`paper-${n}.webp`)})"><span>${n[0].toUpperCase() + n.slice(1)}</span></div>`).join('')}</div>`,
     live(c) { const b = [...c.el.querySelectorAll<HTMLElement>('.band')], box = $(c.el, '.bands'), g = [1, 1, 1, 1]; const s = { t: 0, mine: false }; let on = 0; const pick = (x: number, y: number) => { const r = box.getBoundingClientRect(); s.mine = true; on = Math.floor(cl(tall ? (y - r.top) / r.height : (x - r.left) / r.width, 0, .999) * 4) }
@@ -70,7 +75,7 @@ export const slides: Slide[] = [
       let k = 0, to = 0, walk = 0, last = -1; const s = { t: 0, mine: false }
       return { enter() { k = to = walk = 0; s.t = 0; s.mine = false; c.el.classList.remove('in') }, tick(_, dt) {
         const t = auto(s, dt); if (!s.mine) to = t < .9 ? 0 : t < 3 ? .34 : 1; k = toward(k, to, dt, s.mine ? 14 : 3); const f = Math.round(cl(k) * 21); if (f !== last && im[f].complete && im[f].naturalWidth) { g.clearRect(0, 0, 720, 1070); g.drawImage(im[f], 0, 0, 720, 1070); last = f }
-        if (k > .93) walk = Math.min(1, walk + dt / 1.7); const w = io(walk); wall.style.transform = `scale(${sc * (1 + w * w * 9)})`; wall.style.visibility = walk >= 1 ? 'hidden' : ''; c.place.zoom = mix(1.0, 1.16, w); c.el.classList.toggle('in', walk > .45) },
+        if (k > .93) walk = Math.min(1, walk + dt / 1.7); const w = io(walk); wall.style.transform = `scale(${sc * (1 + w * w * 9)})`; wall.style.visibility = walk >= 1 ? 'hidden' : ''; c.place.zoom = mix(1.0, 1.16, w); c.el.classList.toggle('in', walk > .45); if (walk > .3) c.hush() },
         drag(dx) { s.mine = true; to = cl(to + Math.abs(dx) / (c.W * .55)) }, up() { if (to > .5) to = 1 } }
     } },
 
@@ -97,9 +102,9 @@ export const slides: Slide[] = [
   { id: 'steps', nav: tall ? 'light' : '', month: 'All year', place: { kind: K.Still, t0: pic('stones', true) }, hint: 'Drag to walk ahead', html: say('And a few more steps.', '') + `<ol class="steps">${['The Optimal Journal', 'A new website', 'A living screen in reception', 'Blood draws at the clinic', 'A film of the clinic', 'Our first evening talk'].map(x => `<li>${x}</li>`).join('')}</ol>`,
     live(c) { const li = [...c.el.querySelectorAll('li')]; let on = -1, t = 0, push = 0; return { enter() { t = -.7; on = -1; push = 0; li.forEach(e => e.className = ''); const v = c.stage?.video(c.place); if (v) { v.loop = false; v.currentTime = .001 } }, tick(_, dt) { push = toward(push, 0, dt, 2); t += dt * (1 + push); const v = c.stage?.video(c.place); if (v) { v.playbackRate = cl(.52 * (1 + push), .3, 2.4); if (v.ended) v.pause() } const n = Math.min(5, Math.floor(t / 1.75)); if (n !== on && n >= 0) { li.forEach((e, i) => e.className = i < n ? 'past' : i === n ? 'on' : ''); on = n; c.plink() } }, drag(dx, dy) { push = cl(push + (Math.abs(dx) + Math.abs(dy)) * .02, 0, 4) } } } },
 
-  { id: 'mini', month: 'December', place: { kind: K.Film, t0: film('iso', 54, tall ? 2 : 1), contain: true, zoom: tall ? 1.42 : 1.02, at: tall ? [.5, .635] : [.70, .52], colour: [1, .988, .968] }, hint: 'Drag to turn it', html: say('The whole clinic, in your hand.', 'Every room, in miniature, from first light to lights out.'),
-    live(c) { const n = tall ? 27 : 54; let f = 0, v = 0, h = false; const dusk = (on: boolean) => document.documentElement.classList.toggle('night', on)   // the lights go out: the words turn light
-      return { enter() { f = 0; v = .4 }, tick(_, dt) { if (!h) { v = toward(v, .105, dt, 1.6); f += v * dt * n } f = ((f % n) + n) % n; c.place.frame = Math.floor(f); dusk(f / n > .765 && f / n < .985) }, leave() { document.documentElement.classList.remove('night') }, down() { h = true }, drag(dx) { f += -dx / c.W * n * .9; v = -dx * .03 }, up() { h = false } } } },
+  { id: 'mini', month: 'December', place: { kind: K.Film, t0: film('iso', 54, tall ? 2 : 1), contain: true, zoom: tall ? (innerWidth / innerHeight > .55 ? 1.16 : 1.36) : .94, at: tall ? [.5, .69] : [.69, .54], colour: [1, .988, .968] }, hint: 'Drag to turn it', html: say('The whole clinic, in your hand.', 'Every room, in miniature, from first light to lights out.').replace(/<\/div>$/, '<button type="button" class="enter" data-w>Step inside</button></div>'),
+    live(c) { const n = tall ? 27 : 54; let f = 0, v = 0, h = false; const go = $(c.el, '.enter'); go.onclick = () => { const r = go.getBoundingClientRect(); c.plink(2); stepIn(r.left + r.width / 2, r.top + r.height / 2) }; const dusk = (on: boolean) => document.documentElement.classList.toggle('night', on)   // the lights go out: the words turn light
+      return { enter() { f = 0; v = .4 }, tick(_, dt) { if (!h) { v = toward(v, .105, dt, 1.6); f += v * dt * n } f = ((f % n) + n) % n; c.place.frame = Math.floor(f); dusk(f / n > .765 && f / n < .90) }, leave() { document.documentElement.classList.remove('night') }, down() { h = true }, drag(dx) { f += -dx / c.W * n * .9; v = -dx * .03 }, up() { h = false } } } },
 
   { id: 'trt', nav: 'light', month: 'December', place: { kind: K.Film, t0: { frames: i => m(`rise/${tall ? 't' : 'w'}${i}.webp`), count: 42 }, frame: 0 }, hint: tall ? '' : 'Drag him to his feet', html: say('Testosterone therapy is here.', `Men's health at Optimal starts with a simple blood test. ${link(site + '/services/mens-health', 'See how it works')}`),
     live(c) { const s = { t: 0, mine: false }; let f = 0, to = 0; return { enter() { s.t = 0; s.mine = false; f = to = 0 }, tick(_, dt) { const m = c.stage?.film(c.place), t = auto(s, !m || m.here > .92 ? dt : 0); if (!s.mine) to = cl((t - 1.1) / 3.9); f = toward(f, to, dt, 14); c.place.frame = f * 41 }, drag(dx) { s.mine = true; to = cl(to + dx / (c.W * .7)) } } } },
@@ -107,7 +112,7 @@ export const slides: Slide[] = [
   { id: 'marks', nav: 'light', month: 'January 2027', place: { kind: K.Still, t0: pic('start', true) }, hint: '', html: say('On your marks.', '', 'one light') + say('January<br>2027', 'Here is what comes next.', 'two'),
     live(c) { let t = 0; return { enter() { t = 0; c.el.classList.remove('in'); const v = c.stage?.video(c.place); if (v) { v.loop = false; v.pause(); v.currentTime = .001 } }, tick(_, dt) { t += dt; const v = c.stage?.video(c.place); if (v && t > 1.3 && v.paused && !v.ended) v.play().catch(() => {}); if (v && t < 1.3) v.pause(); c.el.classList.toggle('in', v ? v.currentTime > 3.2 || t > 7 : t > 2) } } } },
 
-  { id: 'vo2', nav: 'light', month: 'January 2027', place: { kind: K.Liquid, t0: pic('climb0'), t1: pic('climb1'), p: [0, 0, 0, 0] }, hint: 'Drag up to fill them', html: say('How much oxygen can you use?', 'VO<sub>2</sub> max testing starts in January.'),
+  { id: 'vo2', nav: tall ? 'light' : '', month: 'January 2027', place: { kind: K.Liquid, t0: pic('climb0'), t1: pic('climb1'), p: [0, 0, 0, 0] }, hint: 'Drag up to fill them', html: say('How much oxygen can you use?', 'VO<sub>2</sub> max testing starts in January.'),
     live(c) { const s = { t: 0, mine: false }; let v = 0, to = 0, sl = 0; return { enter() { s.t = 0; s.mine = false; v = to = 0 }, tick(_, dt) { const t = auto(s, dt); if (!s.mine) to = ease((t - .7) / 3.4); const o = v; v = toward(v, to, dt, 5); sl = toward(sl, cl(Math.abs(v - o) / Math.max(dt, .001) * 1.6), dt, 3); c.place.p![0] = v; c.place.p![1] = sl }, drag(dx, dy) { s.mine = true; to = cl(to + (-dy + dx * .4) / (c.H * .5)) } } } },
 
   { id: 'run', month: 'January 2027', place: { kind: K.Colour, colour: [.888, .914, .858] }, hint: 'Drag for speed', html: `<canvas class="fill"></canvas>` + say('How do you run?', 'The AI treadmill reads every stride. Starting in January.') + `<output class="speed" data-w><b>6.0</b> km/h</output>`,
@@ -124,15 +129,32 @@ export const slides: Slide[] = [
   { id: 'dash', month: 'January 2027', place: { kind: K.Film, t0: { frames: i => m(`tree/${tall ? 't' : 'w'}${i}.webp`), count: tall ? 43 : 41 }, frame: 0, cx: tall ? .5 : 1 }, hint: 'Drag to open it', html: say('Every year adds a ring.', 'Your new longevity dashboard opens in January.'),
     live(c) { const s = { t: 0, mine: false }, N = tall ? 42 : 40; let f = 0, to = 0; return { enter() { s.t = 0; s.mine = false; f = to = 0 }, tick(_, dt) { const m = c.stage?.film(c.place), ready = !m || m.here > .92, t = auto(s, ready ? dt : 0); if (!s.mine) to = cl((t - .7) / 4.6); f = toward(f, to, dt, 10); c.place.frame = f * N; c.el.classList.toggle('in', !m || m.showing > N * .80) }, drag(dx, dy) { s.mine = true; to = cl(to + (dx - dy) / (c.W * 1.1)) } } } },
 
-  { id: 'labs', month: 'Later in 2027', place: { kind: K.Still, t0: pic('tubes'), zoom: 1.06 }, hint: '', html: say('And later, lab panels.', 'More answers from one visit.'),
-    live(c) { let x = .5, to = .5, t = 0; return { tick(_, dt) { t += dt; x = toward(x, to + Math.sin(t * .5) * .25, dt, 3); c.place.cx = x; c.place.zoom = 1.06 + Math.sin(t * .35) * .02 }, drag(dx) { to = cl(to - dx / c.W, 0, 1) } } } },
+  { id: 'labs', month: 'Later in 2027', lens: true, place: { kind: K.Still, t0: pic('tubes'), zoom: 1.06 }, hint: tall ? 'Hold to look closer' : '', html: say('And later, lab panels.', 'More answers from one visit.'),
+    live(c) { let x = .5, to = .5, t = 0; return { tick(_, dt) { t += dt; x = toward(x, to + Math.sin(t * .5) * .25, dt, 3); c.place.cx = x; c.place.zoom = 1.06 + Math.sin(t * .35) * .02 }, drag(dx) { if (!tall) to = cl(to - dx / c.W, 0, 1) } } } },
+
+  { id: 'drops', month: '', place: { kind: K.Drops, t0: pic('plaster'), t1: { url: m('drops.webp') }, p: [0, 0, 0, 0] }, hint: 'Drag to throw them', html: say('Every last drop.', matchMedia('(hover: hover) and (pointer: fine)').matches ? 'Click one to go back in.' : 'Tap one to go back in.') + `<output class="name" aria-hidden="true"></output><ul class="again-list">${IN.map(([, n]) => `<li><button type="button">${n}</button></li>`).join('')}</ul>`,
+    live(c) {
+      const pad = tall ? 14 : 40, top = Math.max(c.H * (tall ? .30 : .36), $(c.el, '.say').offsetTop + $(c.el, '.say').offsetHeight + (tall ? 20 : 26)), b = new Beads(IN.length, { l: pad, r: c.W - pad, t: top, b: c.H - (tall ? 74 : 66) }, tall ? .56 : .60), tag = $(c.el, '.name'); let first = true, over = -1, lx = 0, ly = 0
+      const dive = (k: number) => { b.swell[k] = 1; c.plink(2); c.to(IN[k][0], b.x[k], b.y[k]) }
+      const point = (k: number) => { over = k; tag.classList.toggle('in', k >= 0); if (k >= 0) tag.textContent = IN[k][1] }
+      c.el.querySelectorAll<HTMLButtonElement>('.again-list button').forEach((e, k) => { e.onclick = () => dive(k); e.onfocus = () => point(k); e.onblur = () => point(-1) })
+      return {
+        enter() { if (first) { b.rain(); if (calm) b.settle(); first = false } point(-1) },
+        tick(_, dt) { b.tick(dt); for (let i = 0; i < b.n; i++) b.swell[i] = toward(b.swell[i], i === over || i === b.held ? 1.14 : 1, dt, 9); if (c.stage) b.pack(c.stage.beads, c.H); if (over >= 0) { const r = b.r[over] * b.swell[over]; tag.style.transform = `translate(${cl(b.x[over], 90, c.W - 90).toFixed(1)}px,${(b.y[over] - r - 12).toFixed(1)}px) translate(-50%,-100%)` } },
+        move(x, y) { point(b.hit(x, y)) },
+        down(x, y) { b.held = b.hit(x, y); b.hx = lx = x; b.hy = ly = y; if (b.held >= 0) point(b.held) },
+        drag(_x, _y, x, y) { b.hx = x; b.hy = y; if (b.held < 0) { const dx = x - lx, dy = y - ly; for (let i = 0; i < b.n; i++) { const d = Math.hypot(x - b.x[i], y - b.y[i]); if (d < b.r[i] * 1.8) { b.ox[i] -= dx * .25; b.oy[i] -= dy * .25 } } } lx = x; ly = y },
+        up() { b.held = -1; if (tall) point(-1) },
+        tap(x, y) { const k = b.hit(x, y, 1.6); if (k < 0) return false; dive(k); return true },
+      }
+    } },
 
   { id: 'you', month: '', dark: true, place: { kind: K.Pool, t0: pic('lake'), t1: { draw: mine.cv }, p: [0, 0, 0, 0] }, hint: '', html: say('How was your 2026?', '', 'ask') + `<div class="pick" data-w>${['showed up', 'slept more', 'got stronger', 'asked for help', 'ran further', 'slowed down'].map(x => `<button type="button">I ${x}</button>`).join('')}</div><div class="share"><button type="button" class="go">Save my card</button></div>`,
     live(c) { let o = 0; c.el.querySelectorAll<HTMLButtonElement>('.pick button').forEach(b => b.onclick = () => { phrase = b.textContent!.slice(2); c.el.querySelectorAll('.pick button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); mine.paint(); c.stage?.touch(mine.cv); o = 0; c.el.classList.add('picked'); const r = b.getBoundingClientRect(); c.stage?.drop(c.W / 2, c.H * .33, 2); c.stage?.drop(r.left + r.width / 2, r.top + r.height / 2, 1.4); c.plink(2) }); const go = $(c.el, '.go') as HTMLButtonElement; go.onclick = async () => { go.disabled = true; go.textContent = 'Making it'; try { go.textContent = await makeCard(phrase) } catch { go.textContent = 'Try again' } go.disabled = false }
       return { enter() { if (phrase) { mine.paint(); c.stage?.touch(mine.cv) } }, tick(_, dt) { o = Math.min(1, o + dt * 1.1); c.place.p![0] = phrase ? io(o) : 0 }, down(x, y) { c.stage?.drop(x, y, 1) }, drag(_x, _y, x, y) { c.stage?.drop(x, y, .5) }, resize() { mine.paint(); c.stage?.touch(mine.cv) } } } },
 
-  { id: 'thanks', month: '', place: P.cream(), hint: '', html: `<canvas class="fill"></canvas><div class="say end"><h2 data-w>Thank you for being here.</h2><p data-w>See you in January.</p><p class="links" data-w>${link('https://book.beoptimal.ca/', 'Book a visit')}${link(site, 'beoptimal.ca')}<button type="button" class="link again">Play it again</button></p><p class="small" data-w>Optimal, 630 Huronia Road, Unit 5, Barrie, ON. (437) 370-0291<br>People shown are not patients.</p></div>`,
-    live(c) { const d = new Dots($(c.el, 'canvas'), c.W, c.H), im = new Image(), S = Math.min(c.W * .62, c.H * (tall ? .36 : .46)); let ok = false; const X = c.W / 2 - S / 2, Y = c.H * (tall ? .10 : .09); im.onload = () => { d.shape(X, Y, S, S, g => g.drawImage(im, 0, 0, S, S)); ok = true; d.throwIn(c.W / 2, c.H / 2) }; im.src = m('symbol-green-nobg.png'); $(c.el, '.again').onclick = () => { location.hash = ''; location.reload() }
+  { id: 'thanks', month: '', place: P.cream(), hint: '', html: `<canvas class="fill"></canvas><div class="say end"><h2 data-w>Thank you for being here.</h2><p data-w>See you in January.</p><p class="links" data-w>${link('https://book.beoptimal.ca/', 'Book a visit')}${link(site, 'beoptimal.ca')}<button type="button" class="link again">Play it again</button></p><p class="small" data-w>Optimal, 630 Huronia Road, Unit 5, Barrie, ON. <span class="nb">(437) 370-0291</span><br>People shown are not patients.</p></div>`,
+    live(c) { const d = new Dots($(c.el, 'canvas'), c.W, c.H), im = new Image(), S = Math.min(c.W * .62, c.H * (tall ? .36 : .37)); let ok = false; const X = c.W / 2 - S / 2, Y = c.H * (tall ? .10 : .09); im.onload = () => { d.shape(X, Y, S, S, g => g.drawImage(im, 0, 0, S, S)); ok = true; d.throwIn(c.W / 2, c.H / 2) }; im.src = m('symbol-green-nobg.png'); $(c.el, '.again').onclick = () => { location.hash = ''; location.reload() }
       return { enter() { if (ok) d.throwIn(c.W / 2, c.H / 2) }, tick: (_, dt) => d.tick(dt), move(x, y) { d.mx = x; d.my = y }, drag(_x, _y, x, y) { d.mx = x; d.my = y }, up() { d.mx = d.my = -999 } } } },
 ]
 export type { Ctx, Live }

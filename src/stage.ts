@@ -1,7 +1,7 @@
 /* One full-screen WebGL picture. It shows a "place", and when the story moves on a stone lands in the water where you
    tapped and the next place opens inside the ring. Everything that is read (words, links) stays in the DOM above it. */
 
-export const enum K { Still, Pool, Lake, Reveal, Liquid, Fog, Film, Colour }
+export const enum K { Still, Pool, Lake, Reveal, Liquid, Fog, Film, Colour, Drops }
 
 export type Pic = { url?: string; video?: string; draw?: HTMLCanvasElement; frames?: (i: number) => string; count?: number }
 export interface Place {
@@ -22,6 +22,7 @@ precision highp float; precision highp int;
 in vec2 v; out vec4 o;
 uniform float uS, uT, uR; uniform vec2 uC; uniform vec4 uD[8];
 uniform int kA, kB; uniform vec4 fA, fB, pA, pB; uniform vec3 cA, cB;
+uniform vec4 uL, uB[20]; uniform vec3 uV; uniform float uQ;
 uniform sampler2D a0, a1, a2, b0, b1, b2;
 
 float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
@@ -37,10 +38,29 @@ vec3 rings(vec2 q, float sq){
     s.xy += d/l*w; s.z += w*dot(d/l, vec2(-.6,-.8)); }
   return s; }
 
+// a drop of water resting on the glass: n is the spot inside it, -1..1
+vec3 bead(vec3 c, vec2 n, float l){
+  float rim = smoothstep(.70,1.,l); vec2 L = normalize(vec2(-.5,-.86));
+  c *= 1.-rim*(.40-.34*dot(n,-L));                                   // the edge goes dark, more so toward the light
+  c += smoothstep(.52,.94,l)*(1.-smoothstep(.94,1.,l))*smoothstep(.35,1.,dot(n/max(l,.001),-L))*vec3(.40,.42,.36);   // light gathers at the far side
+  vec2 g = (n-L*.62)*mat2(.86,.5,-.5,.86); float w = smoothstep(.19,.13,abs(g.x))*smoothstep(.085,.045,abs(g.y+g.x*g.x*1.4));   // the window
+  c += w*.62; vec2 g2 = n-L*-.70; c += smoothstep(.09,.0,length(g2*vec2(1.,1.5)))*.30;
+  return c; }
+
 vec3 place(int k, sampler2D t0, sampler2D t1, sampler2D t2, vec4 f, vec4 p, vec3 c, vec2 uv, vec2 q){
   vec2 t = uv*f.xy+f.zw;
   if(k==7) return c - (noise(q*420.)-.5)*.012;
-  if(k==0 || k==6) return texture(t0, t).rgb;
+  if(k==0 || k==6){ vec3 c0 = texture(t0, t).rgb; if(uQ>0.){ vec2 px = .8/vec2(textureSize(t0,0)); vec3 av = (texture(t0,t+vec2(px.x,0)).rgb+texture(t0,t-vec2(px.x,0)).rgb+texture(t0,t+vec2(0,px.y)).rgb+texture(t0,t-vec2(0,px.y)).rgb)*.25; c0 += clamp((c0-av)*uQ,-.07,.07); } return c0; }
+  if(k==8){                                        // the whole year, a drop for each place
+    vec3 col = texture(t0,t).rgb; float sh = 0., glow = 0.;
+    for(int i=0;i<20;i++){ vec4 b = uB[i]; if(b.z<=0.) continue; vec2 e = (q-b.xy)/b.z-vec2(.13,.24); float s = length(e);
+      if(s<1.5){ sh = max(sh, smoothstep(1.28,.62,s)); glow = max(glow, smoothstep(.75,.0,length(e-vec2(.30,.52)))); } }
+    col *= 1.-sh*.36; col += glow*sh*vec3(.16,.17,.12);
+    for(int i=0;i<20;i++){ vec4 b = uB[i]; if(b.z<=0.) continue; vec2 n = (q-b.xy)/b.z; float an = atan(n.y,n.x), l = length(n)*(1.+.012*sin(an*3.+uT*1.7+b.w*2.)+.007*sin(an*5.-uT*2.3+b.w)); if(l>=1.02) continue;
+      vec2 cq = clamp(.5+n*mix(.385,.50,l*l*l),.008,.992); vec3 c1 = texture(t1,(vec2(mod(b.w,5.),floor(b.w/5.+.001))+cq)/vec2(5.,4.)).rgb;
+      c1 = mix(c1, vec3(.173,.306,.145), p.x); float e = max(.0016/b.z,.004);
+      col = mix(col, bead(c1,n,min(l,1.)), 1.-smoothstep(1.-e*2.,1.,l)); }
+    return col; }
   if(k==1){                                        // looking straight down into water
     vec3 r = rings(q, 1.);
     vec2 sw = vec2(noise(q*5.+uT*.22)-.5, noise(q*5.-uT*.19+9.)-.5);
@@ -83,11 +103,17 @@ void main(){
     float e = uR+wob-l, w = sin(e*44.)*exp(-abs(e)*(e<0.?22.:7.5));
     vec2 push = n*w*.034*smoothstep(0.,.04,l); uv -= push/vec2(uS,1.); q -= push;
     m = smoothstep(-.004,.004,e); spec = w*dot(n,vec2(-.55,-.83)); }
+  // a drop carried by the cursor or the finger: it magnifies whatever it passes over
+  vec2 ln = vec2(0.); float ll = 2.; vec2 lq = q;
+  if(uL.w>.001){ vec2 d = q-uL.xy; float sp = uV.z; vec2 dir = uV.xy; d = vec2(dot(d,dir)/(1.+sp), dot(d,vec2(-dir.y,dir.x))*(1.+sp*.7)); d = vec2(d.x*dir.x-d.y*dir.y, d.x*dir.y+d.y*dir.x); ln = d/(uL.z*uL.w); ll = length(ln);
+    if(ll<1.){ float k = mix(.56,1.02,ll*ll*ll*ll); vec2 to = uL.xy+(q-uL.xy)*k; uv += (to-q)/vec2(uS,1.); q = to; } }
   uv = clamp(uv, 0., 1.); vec3 col;
   if(m<=0.) col = place(kA,a0,a1,a2,fA,pA,cA,uv,q);
   else if(m>=1.) col = place(kB,b0,b1,b2,fB,pB,cB,uv,q);
   else col = mix(place(kA,a0,a1,a2,fA,pA,cA,uv,q), place(kB,b0,b1,b2,fB,pB,cB,uv,q), m);
   col *= 1.+spec*.22; col += max(spec,0.)*.05;
+  if(uL.w>.001){ if(ll<1.) col = mix(col, bead(col,ln,ll), smoothstep(1.,.985,ll)); else col *= 1.-.20*smoothstep(1.32,.9,length((lq-uL.xy)/(uL.z*uL.w)-vec2(.10,.16)))*uL.w; }
+  col += (h21(gl_FragCoord.xy*.7317+fract(uT*7.13)*61.)-.5)*.022;      // a breath of film grain, which also keeps skies smooth
   o = vec4(col,1.); }`
 
 class Tex {
@@ -149,6 +175,7 @@ export class Stage {
   gl: WebGL2RenderingContext; ok = true
   private u: Record<string, WebGLUniformLocation | null> = {}
   private tex = new Map<string, Tex>(); private blank: Tex
+  lens: [number, number, number, number] = [0, 0, 0, 0]; lv: [number, number, number] = [1, 0, 0]; beads = new Float32Array(80); q = 1; private wide = matchMedia('(hover: hover) and (pointer: fine)').matches
   private drops = new Float32Array(32); private di = 0
   a: Place; b: Place; r = -1; c: [number, number] = [0, 0]; t = 0; w = 1; h = 1
   constructor(public cv: HTMLCanvasElement, first: Place) {
@@ -161,7 +188,7 @@ export class Stage {
     gl.useProgram(p)
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
     const l = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0)
-    for (const n of ['uS', 'uT', 'uR', 'uC', 'uD', 'kA', 'kB', 'fA', 'fB', 'pA', 'pB', 'cA', 'cB', 'a0', 'a1', 'a2', 'b0', 'b1', 'b2']) this.u[n] = gl.getUniformLocation(p, n)
+    for (const n of ['uS', 'uT', 'uR', 'uC', 'uD', 'uL', 'uB', 'uV', 'uQ', 'kA', 'kB', 'fA', 'fB', 'pA', 'pB', 'cA', 'cB', 'a0', 'a1', 'a2', 'b0', 'b1', 'b2']) this.u[n] = gl.getUniformLocation(p, n)
     ;['a0', 'a1', 'a2', 'b0', 'b1', 'b2'].forEach((n, i) => gl.uniform1i(this.u[n], i))
     const e = document.createElement('canvas'); e.width = e.height = 2; this.blank = new Tex(gl, { draw: e }, false)
     cv.addEventListener('webglcontextlost', ev => { ev.preventDefault(); this.ok = false; document.documentElement.classList.add('flat') })
@@ -182,7 +209,7 @@ export class Stage {
   film(p: Place) { const t = this.tx(p.t0, p.kind === K.Fog); return { here: t.here, showing: t.showing } }
   prune(keep: Place[]) { const ks = new Set(keep.flatMap(p => [p.t0, p.t1]).filter(Boolean).map(p => this.key(p!))); for (const [k, t] of this.tex) if (!ks.has(k)) { t.free(); this.tex.delete(k) } }
   size() {
-    const w = innerWidth, h = this.cv.clientHeight || innerHeight; let d = Math.min(devicePixelRatio || 1, 2); d = Math.min(d, Math.sqrt(2.6e6 / (w * h)))
+    const w = innerWidth, h = this.cv.clientHeight || innerHeight; let d = Math.min(devicePixelRatio || 1, 2); d = Math.min(d, Math.sqrt((this.wide ? 5.4e6 : 2.6e6) / (w * h))) * this.q
     this.w = w; this.h = h; this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); this.gl.viewport(0, 0, this.cv.width, this.cv.height)
   }
   drop(x: number, y: number, k = 1) { this.drops.set([x / this.h, y / this.h, this.t, k], this.di * 4); this.di = (this.di + 1) % 8 }
@@ -199,6 +226,7 @@ export class Stage {
     if (!this.ok) return
     this.t = t; const gl = this.gl, u = this.u
     gl.uniform1f(u.uS, this.w / this.h); gl.uniform1f(u.uT, t); gl.uniform1f(u.uR, this.r); gl.uniform2f(u.uC, this.c[0] / this.h, this.c[1] / this.h); gl.uniform4fv(u.uD, this.drops)
+    gl.uniform4f(u.uL, this.lens[0] / this.h, this.lens[1] / this.h, this.lens[2] / this.h, this.lens[3]); gl.uniform3fv(u.uV, this.lv); gl.uniform4fv(u.uB, this.beads); gl.uniform1f(u.uQ, this.wide ? 1.1 : 0)
     ;([[this.a, 'A', 0], [this.b, 'B', 3]] as const).forEach(([p, s, o]) => {
       const t0 = this.tx(p.t0, p.kind === K.Fog); if (p.t0?.frames) t0.frame(p.frame ?? 0)
       t0.bind(o); this.tx(p.t1).bind(o + 1); this.tx(p.t2).bind(o + 2)

@@ -15,13 +15,16 @@ An interactive year in review for the members of Optimal, a clinic in Barrie, On
 
 | File | What it does |
 | --- | --- |
-| `src/stage.ts` | One WebGL2 canvas and one shader. It draws two places at once and the ring between them, with a live height field for the ripples. |
-| `src/places.ts` | The 23 places: words, picture, and what each one does by itself and under a finger. |
+| `src/stage.ts` | One WebGL2 canvas and one shader. It draws two places at once and the ring between them, with the ripples, the water lens and the drops worked out from the clock, so any moment can be drawn on its own. |
+| `src/places.ts` | The 24 places: words, picture, and what each one does by itself and under a finger. |
 | `src/main.ts` | Moving between places, gestures, keyboard, the progress marks. |
 | `src/kit.ts`, `src/dots.ts`, `src/card.ts`, `src/sound.ts` | Helpers, the 700 dots, the share card, the music and drips. |
 | `src/style.css` | Phone first, with a wide layout above an aspect ratio of 82:100. |
 | `public/m/` | Pictures, short films and film frames, each in a tall and a wide cut. |
 | `tools/` | The scripts that cut those pictures from the clinic's own artwork. |
+| `src/beads.ts` | The finale: eighteen drops of water that fall, pile up and can be thrown. Each one holds a place and opens it. |
+| `src/inside.ts` | "Step inside": opens the live 3-D clinic (`optimal-clinic-iso-site`) over the December page, only when asked. |
+| `tools/drops.cjs`, `tools/drops.py` | Photograph the places for the drops. |
 | `film/` | The trailer, made in HyperFrames. |
 | `email/` | The member e-mail. |
 

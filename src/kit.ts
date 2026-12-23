@@ -13,13 +13,13 @@ export const io = (t: number) => { t = cl(t); return t < .5 ? 4 * t * t * t : 1 
 export const toward = (v: number, to: number, dt: number, rate: number) => v + (to - v) * (1 - Math.exp(-dt * rate))
 export const $ = <T extends Element = HTMLElement>(r: ParentNode, s: string) => r.querySelector(s) as T
 
-export interface Ctx { stage: Stage | null; el: HTMLElement; place: Place; W: number; H: number; next(x?: number, y?: number): void; plink(k?: number): void }
+export interface Ctx { stage: Stage | null; el: HTMLElement; place: Place; W: number; H: number; next(x?: number, y?: number): void; to(id: string, x: number, y: number): void; plink(k?: number): void; /** the hint has done its job */ hush(): void }
 export interface Live {
   enter?(): void; leave?(): void; tick?(t: number, dt: number): void
   down?(x: number, y: number): void; drag?(dx: number, dy: number, x: number, y: number): void; up?(): void
   move?(x: number, y: number): void; tap?(x: number, y: number): boolean; resize?(): void
 }
-export interface Slide { id: string; month: string; dark?: boolean; nav?: string; top?: string; hint?: string; place: Place; html: string; live?(c: Ctx): Live }
+export interface Slide { id: string; month: string; dark?: boolean; nav?: string; top?: string; lens?: boolean; hint?: string; place: Place; html: string; live?(c: Ctx): Live }
 
 /** 2-D canvas that fills its slide, sharp but never huge */
 export function sheet(cv: HTMLCanvasElement, w: number, h: number) { const d = Math.min(devicePixelRatio || 1, 2); cv.width = w * d; cv.height = h * d; cv.style.width = w + 'px'; cv.style.height = h + 'px'; const g = cv.getContext('2d')!; g.setTransform(d, 0, 0, d, 0, 0); return g }
