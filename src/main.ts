@@ -11,6 +11,11 @@ let W = innerWidth, H = innerHeight, i = start, moving: null | { t: number; D: n
 
 // ---- build the pages ----
 const els = slides.map((s, n) => { const e = document.createElement('section'); e.className = `s s-${s.id}${s.dark ? ' dark' : ''}`; e.innerHTML = s.html; e.inert = true; e.setAttribute('aria-roledescription', 'page'); e.setAttribute('aria-label', `${n + 1} of ${slides.length}${s.month ? ', ' + s.month : ''}`); main.append(e); return e })
+// each word of a heading comes in by itself, as the ring reaches it
+els.forEach(e => e.querySelectorAll('h1[data-w],h2[data-w]').forEach(h => {
+  if (h.querySelector('sub,.br')) return; h.removeAttribute('data-w'); const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), all: Text[] = []; while (w.nextNode()) all.push(w.currentNode as Text); let k = 0
+  for (const t of all) t.replaceWith(...t.data.split(/(\s+)/).filter(Boolean).map(s => { if (!s.trim()) return s; const b = document.createElement('span'); b.className = 'wd'; b.dataset.w = String(k++); b.textContent = s; return b }))
+}))
 const live: (Live | undefined)[] = []
 const ctx = (n: number): Ctx => ({ stage, el: els[n], place: slides[n].place, get W() { return W }, get H() { return H }, next: (x?: number, y?: number) => go(n + 1, x, y), to: (id, x, y) => { const k = slides.findIndex(s => s.id === id); if (k >= 0) { ret = n; go(k, x, y) } }, plink, hush: () => { if (i === n && ret < 0) hint.classList.remove('in') } })
 let ret = -1   // where to go back to after stepping into a drop
@@ -24,11 +29,11 @@ function chrome(n: number) {
   const s = slides[n]; root.classList.toggle('first', n === 0); root.dataset.at = s.id; root.classList.toggle('ink-light', s.top ? s.top === 'light' : !!s.dark); root.classList.toggle('nav-light', s.nav ? s.nav === 'light' : !!s.dark); lane.forEach((l, k) => l.className = k < n ? 'past' : k === n ? 'now' : '')
   if (s.month !== shown) { shown = s.month; const o = month.lastElementChild; if (o) { o.className = 'up'; setTimeout(() => o.remove(), 500) } const b = document.createElement('span'); b.textContent = s.month; b.className = 'down'; month.append(b); requestAnimationFrame(() => requestAnimationFrame(() => b.className = '')) }
   hint.classList.remove('in'); setTimeout(() => { if (i === n) { const h = ret >= 0 && n !== ret ? 'Tap to go back to the drops' : !stage && s.id === 'drops' ? '' : s.hint || ''; hint.textContent = fine ? h.replace(/Tap/g, 'Click').replace('a finger', 'your cursor') : h; hint.classList.toggle('in', !!h) } }, 700)
-  back.disabled = n === 0; fwd.disabled = n === slides.length - 1; $(document, '#logo').classList.toggle('hide', n === slides.length - 1 || slides[n].id === 'you')
+  back.disabled = n === 0; fwd.disabled = n === slides.length - 1; $(document, '#logo').classList.toggle('hide', n === slides.length - 1)
 }
 /** words arrive as the ring reaches them */
 function wave(el: HTMLElement, x: number, y: number, R: number, D: number) {
-  el.querySelectorAll<HTMLElement>('[data-w]').forEach(w => { const r = w.getBoundingClientRect(), d = Math.hypot(cl(x, r.left, r.right) - x, cl(y, r.top, r.bottom) - y); w.style.transitionDelay = calm ? '0ms' : `${Math.round(Math.pow(cl(d / R), .8) * D * 1000 + 90)}ms` })
+  el.querySelectorAll<HTMLElement>('[data-w]').forEach(w => { const r = w.getBoundingClientRect(), d = Math.hypot(cl(x, r.left, r.right) - x, cl(y, r.top, r.bottom) - y); w.style.transitionDelay = calm ? '0ms' : `${Math.round(Math.pow(cl(d / R), .8) * D * 1000 + 90 + (+w.dataset.w! || 0) * 55)}ms` })
 }
 // without WebGL each place is one still picture: the finished one where there are two
 const image = (p: Place) => ((p.kind === K.Reveal || p.kind === K.Liquid) && p.t1?.url) || p.t0?.url || p.t0?.frames?.(p.contain ? 0 : p.t0.count! - 1) || ''
@@ -60,7 +65,7 @@ function pace(raw: number) { if (!stage || (warm += raw) < 2.5 || raw > .2) retu
 /** the water lens: carried by the cursor, or by a finger where a page asks for it */
 const lens = { x: 0, y: 0, tx: 0, ty: 0, on: 0, to: 0, vx: 0, vy: 0 }
 function carry(dt: number) {
-  if (!stage) return; const l = lens, s = slides[i], ok = fine ? !['start', 'members', 'messages', 'inbody', 'door', 'guides', 'mini', 'drops', 'you', 'thanks'].includes(s.id) : !!s.lens && !!p?.far
+  if (!stage) return; const l = lens, s = slides[i], ok = fine ? !['start', 'members', 'messages', 'inbody', 'door', 'guides', 'mini', 'drops', 'dash', 'mens', 'thanks'].includes(s.id) : !!s.lens && !!p?.far
   l.on += ((ok && l.to && !moving ? 1 : 0) - l.on) * (1 - Math.exp(-dt * 7)); const k = 1 - Math.exp(-dt * (fine ? 9 : 16)), ox = l.x, oy = l.y; l.x += (l.tx - l.x) * k; l.y += (l.ty - l.y) * k
   const f = 1 - Math.exp(-dt * 12); l.vx += ((l.x - ox) / Math.max(dt, .004) - l.vx) * f; l.vy += ((l.y - oy) / Math.max(dt, .004) - l.vy) * f; const v = Math.hypot(l.vx, l.vy)
   stage.lens = [l.x, l.y, fine ? Math.min(W, H) * .085 : W * .23, l.on < .004 ? 0 : l.on]; stage.lv = v > 1 ? [l.vx / v, l.vy / v, Math.min(.38, v / 4200)] : [1, 0, 0]

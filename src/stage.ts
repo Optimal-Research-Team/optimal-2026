@@ -1,7 +1,7 @@
 /* One full-screen WebGL picture. It shows a "place", and when the story moves on a stone lands in the water where you
    tapped and the next place opens inside the ring. Everything that is read (words, links) stays in the DOM above it. */
 
-export const enum K { Still, Pool, Lake, Reveal, Liquid, Fog, Film, Colour, Drops }
+export const enum K { Still, Pool, Lake, Reveal, Liquid, Fog, Film, Colour, Drops, Flute }
 
 export type Pic = { url?: string; video?: string; draw?: HTMLCanvasElement; frames?: (i: number) => string; count?: number; /** lay the next frame over this one between steps */ smooth?: boolean }
 export interface Place {
@@ -47,12 +47,24 @@ vec3 bead(vec3 c, vec2 n, float l){
   c += w*.62; vec2 g2 = n-L*-.70; c += smoothstep(.09,.0,length(g2*vec2(1.,1.5)))*.30;
   return c; }
 
+// a tree outside the window moves in the wind: its near leaves (red) and far ones (green) fall on the wall
+vec3 shade(sampler2D t1, vec2 q, float k){
+  float s = min(uS,1.25), a = sin(uT*.42)*.030+sin(uT*.93)*.010, b = sin(uT*.35+1.3)*.022; vec2 c = vec2(uS,0.), e = (q-c)/max(s,.60);
+  vec2 u = mat2(cos(a),sin(a),-sin(a),cos(a))*e*.92+vec2(1.,0.)+vec2(sin(uT*.6)*.008,0.), w = mat2(cos(b),sin(b),-sin(b),cos(b))*e*.80+vec2(1.,0.);
+  float n = texture(t1,u).r*step(0.,u.x)*step(u.y,1.), f = texture(t1,w).g*step(0.,w.x)*step(w.y,1.); return 1.-k*(1.-(1.-n)*(1.-f*.62))*vec3(.33,.31,.35); }
+
 vec3 place(int k, sampler2D t0, sampler2D t1, sampler2D t2, vec4 f, vec4 p, vec3 c, vec2 uv, vec2 q){
   vec2 t = uv*f.xy+f.zw;
   if(k==7) return c - (noise(q*420.)-.5)*.012;
+  if(k==0 && p.w>0.) return texture(t0, t).rgb*shade(t1, q, p.w);
   if(k==0 || k==6){ vec3 c0 = texture(t0, t).rgb; if(uQ>0.){ vec2 px = .8/vec2(textureSize(t0,0)); vec3 av = (texture(t0,t+vec2(px.x,0)).rgb+texture(t0,t-vec2(px.x,0)).rgb+texture(t0,t+vec2(0,px.y)).rgb+texture(t0,t-vec2(0,px.y)).rgb)*.25; c0 += clamp((c0-av)*uQ,-.07,.07); } return c0; }
+  if(k==9){                                        // leaves behind a sheet of fluted glass: p = a reed's width, how far the glass has slid, how strong, one pixel
+    vec2 d = vec2(.956,-.292); float W = p.x, X = p.w, s = (dot(q,d)+p.y)/W, id = floor(s), h = s-id, k2 = p.z*(.78+.22*sin(id*1.7)), x = h*W, r = W-x;
+    vec2 off = d*(h-.5)*W*.9*k2 + vec2(0., sin(id*2.31)*5.33*X*k2); vec3 col = texture(t0, clamp((uv+off/vec2(uS,1.))*f.xy+f.zw, .002, .998)).rgb;
+    float e = x/X, g = r/X, lip = 1.-smoothstep(.75,1.6,e), seam = 1.-smoothstep(.5,1.4,g), bow = sin(h*3.14159);
+    col *= (1.-.5*k2*seam)*(1.-.26*k2*exp(-g/9.))*(1.+.18*k2*(bow-.5)); col += vec3(1.,.98,.94)*k2*(lip*.40+.08*exp(-e/8.)); return col*.80; }
   if(k==8){                                        // the whole year, a drop for each place
-    vec3 col = texture(t0,t).rgb; float sh = 0., glow = 0.;
+    vec3 col = texture(t0,t).rgb; if(p.w>0.) col *= shade(t2, q, p.w); float sh = 0., glow = 0.;
     for(int i=0;i<20;i++){ vec4 b = uB[i]; if(b.z<=0.) continue; vec2 e = (q-b.xy)/b.z-vec2(.13,.24); float s = length(e);
       if(s<1.5){ sh = max(sh, smoothstep(1.28,.62,s)); glow = max(glow, smoothstep(.75,.0,length(e-vec2(.30,.52)))); } }
     col *= 1.-sh*.36*(1.-p.y); col += glow*sh*vec3(.16,.17,.12)*(1.-p.y); col = mix(col, vec3(1.,.988,.968), p.z);
@@ -218,7 +230,7 @@ export class Stage {
   video(pl: Place) { return pl.t0?.video ? this.tx(pl.t0).vid : undefined }
   /** let go of pictures that are far from where the reader is */
   film(p: Place) { const t = this.tx(p.t0, p.kind === K.Fog); return { here: t.here, showing: t.showing } }
-  prune(keep: Place[]) { const ks = new Set(keep.flatMap(p => [p.t0, p.t1]).filter(Boolean).map(p => this.key(p!))); for (const [k, t] of this.tex) if (!ks.has(k)) { t.free(); this.tex.delete(k) } }
+  prune(keep: Place[]) { const ks = new Set(keep.flatMap(p => [p.t0, p.t1, p.t2]).filter(Boolean).map(p => this.key(p!))); for (const [k, t] of this.tex) if (!ks.has(k)) { t.free(); this.tex.delete(k) } }
   size() {
     const w = innerWidth, h = this.cv.clientHeight || innerHeight; let d = Math.min(devicePixelRatio || 1, 2); d = Math.min(d, Math.sqrt((this.wide ? 5.4e6 : 2.6e6) / (w * h))) * this.q
     this.w = w; this.h = h; this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); this.gl.viewport(0, 0, this.cv.width, this.cv.height)

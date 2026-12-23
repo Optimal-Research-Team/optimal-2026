@@ -1,0 +1,5 @@
+// The men's health dashboard's sample results, read off its public demo: node tools/mens.cjs > src/mens.json
+const { chromium } = require('/Users/peterphua/Claude Code/longevity-exam-dashboard/tools/design-loop/node_modules/playwright-core')
+;(async () => { const b = await chromium.launch({ executablePath: process.env.CHROMIUM }); const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
+  await p.goto('https://optimal-research-team.github.io/mens-results-demo/'); await p.waitForSelector('.sg-t i', { timeout: 20000 }); await p.waitForTimeout(1500)
+  console.log(JSON.stringify(await p.evaluate(() => [...document.querySelectorAll('.strip .sg')].map(g => [g.querySelector('.sg-n').textContent.trim(), [...g.querySelectorAll('.sg-t i')].map(i => { const m = i.getAttribute('aria-label').replace(/\. Open details$/, '').match(/^(.*?): (.*?)(?:, (In range|Out of range))?$/); return [m[1], m[2], m[3] === 'In range' ? 1 : m[3] ? 2 : 0] })])))); await b.close() })()

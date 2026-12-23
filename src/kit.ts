@@ -5,7 +5,6 @@ const base = import.meta.env.BASE_URL
 export const m = (p: string) => `${base}m/${p}`
 /** the tall or the wide cut of a picture */
 export const pic = (n: string, video = false): Pic => ({ url: m(`${n}-${tall ? 't' : 'w'}.webp`), video: video ? m(`${n}-${tall ? 't' : 'w'}.mp4`) : undefined })
-export const film = (n: string, count: number, step = 1): Pic => ({ frames: i => m(`${n}/${i * step}.webp`), count: Math.ceil(count / step) })
 export const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t
 export const ease = (t: number) => 1 - Math.pow(1 - cl(t), 3)
@@ -13,6 +12,8 @@ export const io = (t: number) => { t = cl(t); return t < .5 ? 4 * t * t * t : 1 
 export const toward = (v: number, to: number, dt: number, rate: number) => v + (to - v) * (1 - Math.exp(-dt * rate))
 export const $ = <T extends Element = HTMLElement>(r: ParentNode, s: string) => r.querySelector(s) as T
 
+export const link = (href: string, t: string) => `<a class="link" href="${href}" target="_blank" rel="noopener">${t}</a>`
+export const say = (h: string, p = '', cls = '') => `<div class="say ${cls}"><h2 data-w>${h}</h2>${p ? `<p data-w>${p}</p>` : ''}</div>`
 export interface Ctx { stage: Stage | null; el: HTMLElement; place: Place; W: number; H: number; next(x?: number, y?: number): void; to(id: string, x: number, y: number): void; plink(k?: number): void; /** the hint has done its job */ hush(): void }
 export interface Live {
   enter?(): void; leave?(): void; tick?(t: number, dt: number): void
