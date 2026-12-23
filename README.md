@@ -50,3 +50,7 @@ The site is the `gh-pages` branch, which holds the contents of `dist/`. `bash to
 
 - People shown are models or generated, not patients. The conversation shown is a sample.
 - Music: "safikanov", under the Pixabay content licence.
+
+## Review page
+
+`public/review/` (live at `/review/`) puts the story, the email and the trailer on one page for the team. Rebuild it with `python3 tools/review.py <folder with phone-<id>.jpg pictures>` after the pages or the email change.
