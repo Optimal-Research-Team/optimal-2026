@@ -20,6 +20,8 @@ const hour = u => u < .60 ? 7.7 + (17.4 - 7.7) * (u / .60) : u < .72 ? 17.4 + 2.
   const go = async n => { for (let i = 0; i < n; i++) await p.evaluate('__step(1000/24)') }
   // a camera held still, with the front of house's own walls standing (the viewer's hands-free camera, given one place to be)
   await p.evaluate(`(() => { const r = clinic.rig, az = ${AT.az} * Math.PI / 180, el = ${AT.el} * Math.PI / 180, f = r.fitFor('whole', az, el), g = { az, el, ppm: f.ppm * ${AT.near}, x: f.target.x, z: f.target.z, fit: f.fit, room: null, front: true, fast: false }; r.guide = () => g })();0`); await go(90)
+  // the pigeons keep the day's own clock, which stands at half past nine while the light goes round to night: without them none peck about in the dark
+  await p.evaluate(`clinic.people.wild = false;0`)
   const seek = process.env.AT || '9,38'
   if (mode === 'still') for (const h of (process.env.HR || '10').split(',')) { await p.evaluate(`clinic.seek(${seek});clinic.state.light=${h * 60};0`); await go(24); await p.screenshot({ path: `${out}/${shape}_${h}.jpg`, type: 'jpeg', quality: 90 }) }
   if (mode === 'film') { await p.evaluate(`clinic.state.speed=1;clinic.state.playing=true;clinic.seek(${seek});0`); await go(4); const t0 = Date.now(), from = Math.floor(mine * (N + X) / of), to = Math.floor((mine + 1) * (N + X) / of)
