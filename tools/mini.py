@@ -4,7 +4,7 @@ import os, sys, subprocess, cv2, numpy as np
 from rim import soft
 k = sys.argv[1]; F = os.environ['FRAMES'] + '/' + k; OUT = os.path.join(os.path.dirname(__file__), '../public/m/'); FF = os.path.expanduser('~/.local/bin/ffmpeg'); N, X = 420, 16
 w, h = dict(t=(1200, 1500), w=(2000, 1440))[k]; rd = lambda i: cv2.resize(cv2.imread(f'{F}/{i:04d}.jpg'), (w, h), interpolation=cv2.INTER_AREA)
-p = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', '30', '-i', '-', '-c:v', 'libx264', '-preset', 'slow', '-crf', '27', '-pix_fmt', 'yuv420p', '-g', '60', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-movflags', '+faststart', '-an', f'{OUT}mini-{k}.mp4'], stdin=subprocess.PIPE)
+p = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', '30', '-i', '-', '-c:v', 'libx264', '-preset', 'slow', '-crf', '29', '-pix_fmt', 'yuv420p', '-g', '60', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-movflags', '+faststart', '-an', f'{OUT}mini-{k}.mp4'], stdin=subprocess.PIPE)
 lum = []
 for i in range(N):
     a = rd(i)
